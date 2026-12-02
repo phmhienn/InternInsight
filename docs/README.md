@@ -1,4 +1,12 @@
-# Thiết kế hệ thống InternInsight
+# Tài liệu thiết kế dự án
+
+## Thiết kế hiện hành từ ngày 02 tháng 12 năm 2026
+
+Đề tài đã chuyển sang **website thu thập, kiểm tra và phân tích dữ liệu thử nghiệm theo ngày**, hỗ trợ dữ liệu Focus/Sleep và cả tự upload lẫn nhân viên upload thay.
+
+Bắt đầu tại [bộ thiết kế dữ liệu thử nghiệm](trial-data/README.md), gồm khảo sát dữ liệu mẫu, SRS, pipeline phân tích, ERD, kiến trúc và REST API. Các tài liệu InternInsight bên dưới chỉ là lịch sử, không phải yêu cầu đang áp dụng.
+
+## Thiết kế InternInsight trước khi đổi đề tài
 
 Bản thiết kế 0.1 ngày 30/11/2026 dành cho website thu thập, quản lý, phân tích và báo cáo dữ liệu thực tập. Mục tiêu là đủ rõ để chia công việc, thiết kế giao diện và bắt đầu xây dựng API. Đây là thiết kế đề xuất, chưa phải quy chế được nhà trường phê duyệt.
 
