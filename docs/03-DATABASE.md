@@ -1,162 +1,119 @@
-# Thiết kế cơ sở dữ liệu InternInsight
+# Cơ sở dữ liệu cho thử nghiệm theo ngày
 
-PostgreSQL lưu dữ liệu quan hệ, MinIO lưu tệp riêng tư. ERD dưới thể hiện các quan hệ chính; danh sách bảng bổ sung các khóa và ràng buộc cần triển khai. Đây là mô hình logic, chưa phải migration SQL chạy được.
+PostgreSQL lưu metadata, quyền, job và chỉ số; object storage lưu CSV gốc, ảnh và artifact phân tích. Không chèn hơn sáu triệu mẫu của một đêm thành từng hàng PostgreSQL trong bản đầu.
 
-## 1. Quy ước
-
-- Khóa chính UUID, không coi ID khó đoán là cơ chế phân quyền.
-- Bảng nghiệp vụ có `created_at`, `updated_at`, `created_by` và `version` để optimistic locking; bảng lịch sử chỉ thêm mới không cần `updated_at/version`.
-- Thời điểm dùng `timestamptz`, ngày dùng `date`; giờ `numeric(5,2)`, điểm `numeric(8,4)` khi tính/lưu điểm nguồn và `numeric(4,2)` cho điểm cuối, trọng số `numeric(5,2)`.
-- Trạng thái dùng chuỗi có CHECK; các trường được nêu là bắt buộc trừ trường đánh dấu `?`.
-- FK dữ liệu đã được sử dụng dùng RESTRICT, không cascade xóa lịch sử; tài khoản và danh mục ngừng dùng bằng `active=false`.
-- JSONB chỉ dùng cho snapshot chính sách/kết quả và audit metadata; nhật ký, điểm từng tiêu chí, quan hệ phân công vẫn có cấu trúc.
-
-## 2. ERD chính
+## 1. ERD chính
 
 ```mermaid
 erDiagram
-  DEPARTMENTS ||--o{ MAJORS : contains
-  MAJORS ||--o{ CLASSES : contains
-  USERS ||--o| STUDENTS : profile
-  USERS ||--o| LECTURERS : profile
-  USERS ||--o| COMPANY_SUPERVISORS : profile
-  CLASSES ||--o{ STUDENTS : has
-  DEPARTMENTS ||--o{ LECTURERS : has
-  COMPANIES ||--o{ COMPANY_SUPERVISORS : employs
-  INTERNSHIP_PERIODS ||--o{ PERIOD_PARTICIPANTS : enrolls
-  STUDENTS ||--o{ PERIOD_PARTICIPANTS : participates
-  PERIOD_PARTICIPANTS ||--o| INTERNSHIPS : registers
-  COMPANIES ||--o{ INTERNSHIPS : receives
-  LECTURERS |o--o{ INTERNSHIPS : supervises
-  COMPANY_SUPERVISORS ||--o{ INTERNSHIPS : mentors
-  INTERNSHIPS ||--o{ ASSIGNMENT_HISTORY : records
-  INTERNSHIPS ||--o| INTERNSHIP_PLANS : plans
-  INTERNSHIPS ||--o{ INTERNSHIP_TASKS : tasks
-  INTERNSHIPS ||--o{ INTERNSHIP_LOGS : logs
-  INTERNSHIPS ||--o| INTERNSHIP_REPORTS : report
-  INTERNSHIPS ||--o{ ATTACHMENTS : owns
-  EVALUATION_TEMPLATES ||--|{ EVALUATION_CRITERIA : defines
-  INTERNSHIP_PERIODS ||--|{ PERIOD_EVALUATION_POLICIES : configures
-  EVALUATION_TEMPLATES ||--o{ PERIOD_EVALUATION_POLICIES : selects
-  INTERNSHIPS ||--o{ EVALUATIONS : receives
-  PERIOD_EVALUATION_POLICIES ||--o{ EVALUATIONS : governs
-  USERS ||--o{ EVALUATIONS : authors
-  EVALUATIONS ||--o{ EVALUATION_REVISIONS : versions
-  EVALUATION_REVISIONS ||--|{ EVALUATION_DETAILS : scores
-  EVALUATION_CRITERIA ||--o{ EVALUATION_DETAILS : measures
-  INTERNSHIPS ||--o{ INTERNSHIP_RESULTS : publishes
-  INTERNSHIPS ||--o{ REVIEW_DECISIONS : reviews
-  REVIEW_DECISIONS ||--o| INTERNSHIP_RESULTS : authorizes
-  INTERNSHIP_RESULTS ||--o{ RESULT_EVALUATIONS : uses
-  EVALUATION_REVISIONS ||--o{ RESULT_EVALUATIONS : contributes
-  INTERNSHIP_RESULTS ||--o{ RESULT_CORRECTIONS : corrects
-  INTERNSHIPS ||--o| STUDENT_FEEDBACK : feedback
-  USERS ||--o{ NOTIFICATIONS : receives
-  USERS ||--o{ AUDIT_LOGS : acts
-  USERS ||--o{ REFRESH_SESSIONS : authenticates
+  USERS |o--o| PARTICIPANTS : optional_self_account
+  STUDIES ||--o{ STUDY_PARTICIPANTS : includes
+  STUDIES ||--o{ STUDY_ANALYSIS_POLICIES : configures
+  ANALYSIS_PROFILES ||--o{ STUDY_ANALYSIS_POLICIES : selects
+  PARTICIPANTS ||--o{ STUDY_PARTICIPANTS : joins
+  STUDY_PARTICIPANTS ||--o{ STAFF_ASSIGNMENTS : authorizes
+  USERS ||--o{ STAFF_ASSIGNMENTS : assigned
+  STUDY_PARTICIPANTS ||--o{ EXPECTED_SESSIONS : schedules
+  STUDY_PARTICIPANTS ||--o{ SESSIONS : records
+  SESSIONS ||--|{ SESSION_REVISIONS : describes
+  SESSIONS ||--o{ DATASETS : versions
+  SESSIONS ||--o{ REFERENCE_OBSERVATIONS : references
+  FILE_OBJECTS ||--o| DATASETS : raw_source
+  SESSIONS ||--o{ UPLOADS : receives
+  FILE_OBJECTS |o--o| UPLOADS : completes
+  FILE_OBJECTS |o--o{ REFERENCE_OBSERVATIONS : screenshot
+  DATASETS |o--o{ PROCESSING_RUNS : processes
+  SESSION_REVISIONS |o--o{ PROCESSING_RUNS : snapshots
+  ANALYSIS_PROFILES |o--o{ PROCESSING_RUNS : configures
+  PROCESSING_RUNS ||--o{ JOB_ATTEMPTS : executes
+  PROCESSING_RUNS ||--o| QC_REPORTS : checks
+  PROCESSING_RUNS ||--o{ METRIC_RESULTS : computes
+  PROCESSING_RUNS ||--o{ RESULT_ARTIFACTS : generates
+  FILE_OBJECTS ||--o| RESULT_ARTIFACTS : stores
+  PROCESSING_RUNS ||--o{ REVIEWS : reviews
+  USERS ||--o{ REVIEWS : decides
+  SESSIONS ||--o{ RESULT_SELECTIONS : selects
+  PROCESSING_RUNS ||--o{ RESULT_SELECTIONS : selected
+  PROCESSING_RUNS ||--o| EXPORT_REQUESTS : executes
+  EXPORT_REQUESTS ||--|{ EXPORT_RUN_INPUTS : includes
+  PROCESSING_RUNS ||--o{ EXPORT_RUN_INPUTS : input_result
 ```
 
-## 3. Danh mục và người dùng
+Các bảng quy ước có UUID PK, created_at/created_by; bảng có thể sửa thêm updated_at/version. Snapshot và kết quả là append-only. Thời điểm timestamptz/UTC, `experiment_date` là DATE, múi giờ IANA lưu rõ trong revision. Không xóa cascade lịch sử đã xử lý.
 
-| Bảng | Trường nghiệp vụ | Ràng buộc |
-| --- | --- | --- |
-| `users` | username, email, password_hash, full_name, phone?, role, active, must_change_password, token_version | Unique username/email sau chuẩn hóa; role ADMIN/STUDENT/LECTURER/COMPANY |
-| `departments` | code, name, active | Unique code |
-| `majors` | department_id, code, name, active | FK department; unique code |
-| `classes` | major_id, code, admission_year, active | FK major; unique code |
-| `students` | user_id, student_code, class_id | Unique user_id, student_code; ngành suy ra từ lớp |
-| `lecturers` | user_id, lecturer_code, department_id | Unique user_id, lecturer_code |
-| `companies` | name, tax_code?, address, website?, active | Unique tax_code khi có, không dùng tên làm khóa |
-| `company_supervisors` | user_id, company_id, position | Unique user_id; một công ty/người ở bản đầu |
-| `refresh_sessions` | user_id, token_hash, expires_at, revoked_at?, last_used_at? | Không lưu refresh token nguyên văn |
+## 2. Tài khoản và phạm vi
 
-Service kiểm tra profile khớp role trong cùng giao dịch tạo user. Không cho đổi role khi có lịch sử nghiệp vụ; có thể khóa tài khoản và cấp tài khoản riêng nếu cần nhiều vai trò.
+| Bảng | Trường chính và ràng buộc |
+| --- | --- |
+| users | username/email unique chuẩn hóa, password_hash, role ADMIN/STAFF/PARTICIPANT, active, must_change_password |
+| participants | participant_code unique, linked_user_id nullable unique, active; không bắt buộc tài khoản |
+| studies | code unique, name, description, status DRAFT/RUNNING/CLOSED, default_timezone |
+| study_analysis_policies | study_id, session_type, default_profile_id, auto_analyze; unique(study_id, session_type), profile phải đúng loại và PUBLISHED |
+| study_participants | study_id, participant_id, active, schedule_version; unique(study_id, participant_id) |
+| staff_assignments | study_participant_id, staff_user_id, can_upload, can_review, can_export, granted_at, revoked_at nullable; một phân công hiện hành mỗi cặp |
+| expected_sessions | study_participant_id, experiment_date, session_type, expected_count; unique theo người/ngày/loại; expected_count > 0 |
+| auth_sessions | user_id, hashed_token, expires_at, revoked_at nullable; không lưu token thô |
+| idempotency_records | user_id, route, key, request_hash, state, resource_type/id nullable, expires_at; unique(user_id, route, key) |
 
-## 4. Đợt và hồ sơ
+Participant tài khoản chỉ truy cập `linked_user_id` của mình. Staff cần assignment chưa bị thu hồi và quyền hành động tương ứng. Admin có quyền vận hành nhưng truy cập/xuất vẫn có audit. Không lưu dữ liệu nhận dạng riêng nếu không phục vụ quy trình; nếu cần, tách vùng truy cập hạn chế khỏi mã dùng trong export phân tích.
 
-| Bảng | Trường nghiệp vụ | Ràng buộc |
-| --- | --- | --- |
-| `internship_periods` | code, name, academic_year, semester, registration_start, registration_end, start_date, end_date, status, required_hours, max_daily_hours, min_passing_score, completion_policy, alert_policy | Unique code; start ≤ end; required_hours > 0; chính sách bất biến từ OPEN |
-| `period_working_days` | period_id, weekday | Unique(period_id, weekday); weekday 1–7 |
-| `period_holidays` | period_id, holiday_date, reason | Unique(period_id, holiday_date); ngày thuộc đợt |
-| `period_participants` | period_id, student_id | Unique(period_id, student_id) |
-| `internships` | participant_id, company_id, supervisor_id, lecturer_id?, position_name, company_department?, objectives, status, submitted_at?, company_confirmed_at?, approved_at?, started_at?, cancellation_reason?, approved_class_id?, approved_major_id?, academic_snapshot? | Unique participant_id; snapshot lớp/ngành/tên tại thời điểm duyệt |
-| `assignment_history` | internship_id, assignment_role, old_user_id?, new_user_id, reason, effective_at, assigned_by | role LECTURER/COMPANY; chỉ thêm mới |
-| `internship_plans` | internship_id, objectives, expected_results, planned_hours, status, submitted_at?, reviewed_by?, reviewed_at?, review_comment? | Unique internship_id; planned_hours ≥ required_hours khi gửi |
+idempotency_records kiểm tra cùng key khác payload và truy xuất lại tài nguyên đã tạo khi client mất phản hồi. Không cache kết quả để bỏ qua kiểm tra quyền hiện hành. Record IN_PROGRESS được reconcile theo tài nguyên/transaction trước khi cho retry; TTL mặc định đề xuất 24 giờ.
 
-Không lưu thêm `student_id/period_id` trên `internships` để tránh lệch với `period_participants`. Các truy vấn đi qua participant. `supervisor_id` phải thuộc `company_id`; `lecturer_id` bắt buộc từ APPROVED trở đi. Snapshot học vụ lưu mã/tên lớp/ngành/khoa tại thời điểm duyệt, không dùng tên hiện tại để nhóm thống kê lịch sử.
+## 3. Phiên và tệp
 
-`completion_policy` có cấu trúc được kiểm tra, ví dụ `{requireAllLogs:true, requireAllTasks:true, requireApprovedReport:true, requireAtLeastOneTask:true}`; `alert_policy` chứa các ngưỡng đã nêu trong SRS. Không cho JSON tùy ý hoặc công thức thực thi.
+| Bảng | Trường chính và ràng buộc |
+| --- | --- |
+| sessions | study_participant_id, session_code, session_type FOCUS/SLEEP, current_revision_id, selected_dataset_id nullable, archived_at nullable, quarantined_at nullable, quarantine_reason nullable, version; unique(session_code) |
+| session_revisions | session_id, revision_no, experiment_date, timezone, started_at nullable, ended_at nullable, device_model nullable, firmware nullable, sampling_rate_hz nullable, metadata_json, change_reason; unique(session_id, revision_no) |
+| file_objects | session_id nullable cho export nhiều phiên, object_key unique, object_version nullable, original_name, byte_size, sha256 nullable đến khi verify, media_type, purpose RAW/REFERENCE/ARTIFACT, storage_status VERIFYING/READY/REJECTED, uploaded_by |
+| uploads | session_id, uploader_id, purpose, storage_upload_id, expected_size, expected_sha256 nullable, part_size, expires_at, status, file_object_id nullable unique, error_code nullable, idempotency_key |
+| datasets | session_id, version_no, raw_file_id unique, schema_version, verified_sha256 nullable, canonical_dataset_id nullable, state VERIFYING/AVAILABLE/REJECTED/DUPLICATE; unique(session_id, version_no); partial unique(session_id, verified_sha256) cho bản canonical có hash |
+| reference_observations | session_id, file_id nullable, source APP_SCREENSHOT/MANUAL_NOTE, reference_date nullable, metric_code nullable, original_label nullable, reported_value nullable, reported_unit nullable, notes, entered_by, verified_by nullable |
 
-## 5. Thu thập dữ liệu
+`metadata_json` có cấu trúc theo schema cho audio condition, tracks, planned/actual playback, units, timestamp semantics và ghi chú. Version sau đóng băng cấu trúc; không thực thi biểu thức từ JSON. metadata revision đổi bất kỳ đầu vào phân tích nào làm kết quả cũ stale so với phiên hiện hành.
 
-| Bảng | Trường nghiệp vụ | Ràng buộc |
-| --- | --- | --- |
-| `internship_tasks` | internship_id, assigned_by, title, description, priority, deadline, status, result_text?, submitted_at?, reviewed_at?, review_comment?, cancellation_reason? | priority LOW/MEDIUM/HIGH; assigned_by là GV/DN được giao tại lúc tạo |
-| `internship_logs` | internship_id, log_date, content, working_hours, achieved_results, difficulties?, status, submitted_at?, reviewed_by?, reviewed_at?, review_comment? | Unique(internship_id, log_date); 0 < hours ≤ max_daily_hours của đợt |
-| `log_technologies` | log_id, technology_name | Unique(log_id, technology_name chuẩn hóa); danh sách công nghệ có cấu trúc |
-| `internship_reports` | internship_id, title, summary, completed_work, skills_gained, difficulties?, lessons_learned, report_attachment_id?, status, submitted_at?, reviewed_by?, reviewed_at?, review_comment? | Unique internship_id; tệp PDF bắt buộc khi gửi |
-| `attachments` | internship_id, log_id?, task_id?, report_id?, uploaded_by, object_key, original_name, content_type, size_bytes, checksum, status, expires_at? | Unique object_key; status QUARANTINED/READY/REJECTED; tối đa một đối tượng con |
-| `student_feedback` | internship_id, environment_rating, relevance_rating, knowledge_application_rating, mentoring_rating, comments?, submitted_at? | Unique internship_id; mỗi rating 1–5; chỉ sửa trước khi gửi |
+FK dạng current_revision_id/selected_dataset_id cần kiểm tra cùng session, không chỉ tồn tại. Khi upload complete tạo dataset VERIFYING, enqueue QC; worker tính hash, xác minh toàn vẹn trước khi đổi AVAILABLE. Kết quả kiểm tra cấu trúc lỗi không xóa raw file; dataset vẫn có thể AVAILABLE nếu toàn vẹn tệp nhưng QC BLOCKED. REJECTED dành cho lỗi toàn vẹn/định dạng tệp không được phép, giữ theo chính sách cách ly.
 
-Một tệp có thể được upload ở trạng thái chưa liên kết, nhưng đã gắn `internship_id`; tệp chưa dùng được dọn sau 24 giờ. Khi gắn vào log/task/report, service kiểm tra cùng internship và READY. `report_attachment_id` phải trỏ đến attachment của chính báo cáo, được gắn trước khi gửi trong giao dịch. CHECK num_nonnulls(log_id, task_id, report_id) ≤ 1, với FK tới ba bảng; ứng dụng hoặc trigger kiểm tra hồ sơ cha nhất quán. Không dùng `entity_type/entity_id` cho liên kết tệp vì sẽ mất FK.
+S3 multipart part list là nguồn sự thật khi resume/complete; không chỉ tin ETag do client gửi. Có thể cache part metadata nhưng không coi cache là bằng chứng hoàn tất. Original filename không tham gia đường dẫn object.
 
-Khi thay người giao nhiệm vụ, admin chuyển quyền xử lý các nhiệm vụ chưa DONE/CANCELED sang người hướng dẫn mới cùng vai trò, ghi audit; giữ `created_by` để bảo toàn người tạo. Không giao lại nhiệm vụ đã kết thúc.
+Tạo dataset version và kiểm tra hash trùng phải khóa session. Hash được tính sau complete nên upload khác có thể đã tạo dataset VERIFYING trước khi phát hiện trùng. Worker đánh dấu bản mới DUPLICATE, đặt canonical_dataset_id về bản AVAILABLE cùng session và không tạo bản canonical thứ hai. Partial unique chỉ áp dụng bản canonical (`canonical_dataset_id IS NULL AND verified_sha256 IS NOT NULL`). API trả liên kết bản canonical khi đọc trạng thái; select-dataset/check/analyze resolve alias và vẫn kiểm tra lại revision/profile. Bản sao thô chỉ được dọn nếu không thuộc lịch sử cần giữ theo policy đã xác nhận. Không dedup/cấp liên kết xuyên participant.
 
-## 6. Đánh giá và kết quả
+canonical_dataset_id không được trỏ sang session khác, chính nó hoặc một bản DUPLICATE; không tạo chuỗi alias/vòng lặp. Nếu QC phát hiện trùng, input phân tích tiếp theo chuyển sang canonical và lấy/tạo QC của đúng canonical/revision/profile; không đưa QC của alias vào ANALYSIS yêu cầu dataset khác. selected_dataset_id nếu trỏ bản alias phải được chuẩn hóa về canonical trong cùng transaction có tăng version.
 
-| Bảng | Trường nghiệp vụ | Ràng buộc |
-| --- | --- | --- |
-| `evaluation_templates` | code, name, version_number, evaluator_type, status | Unique(code, version_number); source LECTURER/COMPANY; DRAFT/PUBLISHED |
-| `evaluation_criteria` | template_id, code, name, weight, sort_order | Unique(template_id, code); 0 < weight ≤ 100 |
-| `period_evaluation_policies` | period_id, evaluator_type, template_id, source_weight | Unique(period_id, evaluator_type); hai nguồn tổng 100 |
-| `evaluations` | internship_id, policy_id | Unique(internship_id, policy_id); policy thuộc đúng đợt |
-| `evaluation_revisions` | evaluation_id, revision_number, evaluator_id, status, total_score?, comments?, submitted_at?, return_reason?, correction_id? | Unique(evaluation_id, revision_number); tối đa một DRAFT/evaluation |
-| `evaluation_details` | revision_id, criterion_id, score, comment? | Unique(revision_id, criterion_id); 0 ≤ score ≤ 10 |
-| `review_decisions` | internship_id, correction_id?, reviewer_id, outcome, comment, source_snapshot, created_at | Chỉ thêm mới; lưu quyết định GV và version dữ liệu đã xét |
-| `internship_results` | internship_id, decision_id, result_version, outcome, final_score?, conditions_snapshot, reviewed_by, review_comment, published_by, published_at, supersedes_id? | Unique decision_id; unique(internship_id, result_version); outcome COMPLETED/INCOMPLETE; bất biến |
-| `result_evaluations` | result_id, revision_id, source_weight_snapshot | Một revision mỗi nguồn/kết quả; giữ đúng điểm đã dùng |
-| `result_corrections` | internship_id, result_id, reason, status, opened_by, closed_at?, replacement_result_id? | Một OPEN/internship qua partial unique index; OPEN/PUBLISHED/CANCELED |
-| `correction_assignees` | correction_id, evaluator_type, evaluator_id | Unique(correction_id, evaluator_type); lưu đúng nguồn/người được phép sửa |
+Ảnh REFERENCE được complete với kiểm tra magic bytes, giải mã ảnh trong giới hạn pixel/dung lượng, hash và kích thước trước READY; không dùng QC profile cho CSV để xử lý ảnh. File RAW chỉ READY sau verify; QC schema BLOCKED không tự xóa tệp toàn vẹn. file_objects.session_id bắt buộc với RAW/REFERENCE và artifact của một phiên. File export nhiều phiên có session_id=null, bắt buộc liên kết export_request và tập export_run_inputs để kiểm tra toàn bộ scope.
 
-Quan hệ `evaluation_revisions.correction_id` trỏ đến `result_corrections`. Khi admin trả lại, bản SUBMITTED cũ giữ nguyên, tạo revision DRAFT mới với lý do yêu cầu sửa và bản sao điểm; không đổi trạng thái bản cũ. Có thể thêm `supersedes_revision_id` để liên kết rõ phiên bản thay thế. Tại lần công bố, service phải lấy revision SUBMITTED mới nhất được yêu cầu, từ chối nếu đang có bản DRAFT chưa nộp.
+## 4. Phân tích và kết quả
 
-`review_decisions.source_snapshot` chứa version hồ sơ, ID revision đánh giá, snapshot điều kiện và ID kết quả hiện hành nếu đính chính. Mỗi lần GV xét lại tạo decision mới; khi công bố, tính lại và so sánh snapshot, khác thì trả 409 yêu cầu GV xét lại. `result_corrections.result_id` phải thuộc cùng internship và là kết quả hiện hành lúc mở; các nguồn yêu cầu sửa được suy ra từ `correction_assignees`, không lưu hai danh sách có thể lệch.
+| Bảng | Trường chính và ràng buộc |
+| --- | --- |
+| analysis_profiles | code, version_no, state DRAFT/PUBLISHED, session_type, schema_json, label_mapping_json nullable, qc_policy_json, pipeline_name/version, config_json, code_digest; unique(code, version_no); PUBLISHED bất biến |
+| processing_runs | dataset_id?, session_revision_id?, profile_id?, kind QC/ANALYSIS/EXPORT, depends_on_run_id nullable, fingerprint, status, progress, stage, available_after, lease_owner nullable, lease_expires_at nullable, attempt_no, error_code nullable, result_summary nullable; unique fingerprint; ba FK input bắt buộc cho QC/ANALYSIS, null cho EXPORT |
+| job_attempts | run_id, attempt_no, worker_id, started_at, heartbeat_at, ended_at nullable, outcome, error_summary nullable; unique(run_id, attempt_no) |
+| qc_reports | run_id unique, verdict, counts_json, findings_json, capabilities_json, clock_assumptions_json |
+| metric_results | run_id, metric_code, value_numeric nullable, value_json nullable, unit nullable, status, reason_code nullable, n_used nullable, n_excluded nullable, method_version; unique(run_id, metric_code) |
+| result_artifacts | run_id, file_id, kind SIGNAL_ENVELOPE/LABEL_TIMELINE/DETAIL_REPORT/EXPORT, metadata_json |
+| reviews | run_id, reviewer_id, decision ACCEPTED/REJECTED, reason, created_at; append-only |
+| result_selections | session_id, run_id, selected_by, reason, created_at; append-only, bản mới nhất là lựa chọn hiện hành |
+| export_requests | job_run_id unique, requested_by, format CSV/XLSX/PDF, preview, input_snapshot, file_id nullable; input_snapshot lưu review/selection và giới hạn quyền lúc yêu cầu |
+| export_run_inputs | export_request_id, analysis_run_id; unique cặp, mỗi analysis run phải SUCCEEDED |
+| audit_logs | actor_id, action, target_type/id, request_id, occurred_at, metadata tối thiểu; append-only |
 
-Kiểm tra trong giao dịch khi công bố template: tổng trọng số tiêu chí đúng 100; template có ít nhất một tiêu chí. Khi mở đợt: đủ hai chính sách cùng loại evaluator với template, tổng source_weight 100. Khi gửi đánh giá: criterion thuộc template của policy, đủ mọi criterion, không thừa; evaluator đúng nguồn và đúng phân công hiện hành (hoặc được chỉ định trong correction).
+Fingerprint QC/ANALYSIS chứa dataset ID, file object/version bất biến, metadata revision ID, profile version, kind và dependency fingerprint; tạo lại cùng input trả cùng run, không enqueue trùng. QC được enqueue trước khi có hash nên dùng object identity, sau verify bổ sung SHA-256 vào provenance; không thay fingerprint giữa chừng. Retry lỗi hạ tầng tạo attempt mới của cùng run, không ghi đè artifact đã commit. Muốn thay phương pháp/config phải publish profile mới và tạo run khác.
 
-`conditions_snapshot` ghi giờ yêu cầu/thực tế, số nhật ký kỳ vọng/được duyệt, nhiệm vụ, trạng thái báo cáo, các điều kiện thiếu và chính sách áp dụng. Kết quả hiện hành là result_version lớn nhất đã công bố; không thêm cờ `is_current` có nguy cơ lệch. Mọi result cũ và revision điểm đã gửi đều không cập nhật/xóa.
+ANALYSIS phụ thuộc đúng QC của cùng dataset/revision/profile. PROFILE chưa đủ mapping vẫn cho nhóm mô tả; cờ capability quyết định nhóm nhãn/score. EXPORT nhận input từ export_run_inputs, không dùng một dataset_id để đại diện nhiều phiên; fingerprint gồm requester, format, danh sách analysis run và snapshot review/selection. Không export “latest” khác kết quả đang xem.
 
-## 7. Thông báo và kiểm toán
+Review/selection chỉ nhận run ANALYSIS SUCCEEDED. Selection dùng cho báo cáo chính thức phải có review mới nhất ACCEPTED, cùng selected_dataset và current_revision; session không archived/quarantined. Nếu stale thì chỉ đọc như lịch sử, không đưa vào xu hướng hiện hành. Trước review UI có thể xem preview run mới nhất đúng input, nhưng nhãn “Chưa xác nhận” phải rõ. Xuất lịch sử cho phép chọn runId rõ ràng và giữ nhãn lịch sử, không sửa bản cũ. Review/selection mới khóa session và kiểm tra version để tránh hai người chọn đè; selection cập nhật tăng version phiên trong cùng transaction.
 
-| Bảng | Trường nghiệp vụ | Ràng buộc |
-| --- | --- | --- |
-| `notifications` | user_id, type, title, content, resource_type, resource_id, read_at? | Chỉ người nhận đọc/đánh dấu; liên kết không thay thế kiểm tra quyền tài nguyên |
-| `audit_logs` | actor_id, action, entity_type, entity_id, metadata, request_id, occurred_at | Chỉ thêm mới; metadata chỉ chứa trường cần truy vết và lý do |
+Nếu một metric có status AVAILABLE thì có giá trị và đơn vị khi phù hợp; NOT_COMPUTABLE/NOT_APPLICABLE có value=null và reason. Không cho cả value_numeric và value_json cùng có giá trị. Bảng metric chỉ lưu giá trị tổng hợp, series lớn nằm trong artifact.
 
-Audit có thể tham chiếu entity bằng type/id vì là bản ghi lịch sử không sở hữu đối tượng. Điểm sửa cần lưu ID revision trước/sau; cập nhật nội dung nhật ký cần lưu các trường thay đổi trong audit để truy vết, giới hạn quyền đọc admin.
+## 5. Đồng thời và index
 
-## 8. Index và tính nhất quán
+- Mọi FK dùng join có index. Sessions qua enrollment; revisions index `(session_id, revision_no DESC)` và `(experiment_date)`; expected_sessions index `(study_participant_id, experiment_date)`.
+- Queue index `(status, available_after)` và `(lease_expires_at)` cho RUNNING; worker claim trong transaction ngắn, không giữ khóa DB suốt tác vụ.
+- Publish kết quả bằng compare-and-swap run_id + lease_owner + attempt_no. Attempt hết lease không được ghi đè attempt mới.
+- Upload complete idempotent theo user/session/key; DB và object store không có transaction chung nên cần reconciliation cho COMPLETING, object mồ côi và multipart hết hạn.
+- Metadata PATCH yêu cầu version; giữ revision cũ. Các run đã enqueue gắn revision cụ thể, không đọc cấu hình phiên hiện hành giữa chừng.
+- Audit, private file access và quyền participant/staff áp dụng cả join từ run/artifact/file trở về session. Không cấp quyền chỉ vì user từng upload file.
+- Quarantine khóa session, thu hồi lease/hủy run QUEUED/RUNNING có input thuộc phiên và mọi export đang chờ/chạy có chứa phiên; admin vẫn đọc lịch sử để xử lý. Run SUCCEEDED cũ không bị sửa nội dung nhưng không được chia sẻ/tải theo quyền participant/staff. Worker kiểm tra quarantine trước commit để không công bố kết quả sau lệnh cách ly.
 
-- Index mọi FK được dùng join/lọc; thêm `(period_id, student_id)` ở participants, `(status, lecturer_id)` và `(supervisor_id, status)` ở internships.
-- Logs `(internship_id, status, log_date)`; tasks `(internship_id, status, deadline)`; results `(internship_id, result_version DESC)`; notifications `(user_id, read_at, created_at DESC)`; audit `(entity_type, entity_id, occurred_at DESC)`.
-- Refresh token có unique index token_hash; bảng đánh giá có index `(evaluation_id, revision_number DESC)`.
-- Duyệt hồ sơ: khóa hàng student trước, kiểm tra mọi hồ sơ đã duyệt không hủy giao ngày, rồi đổi trạng thái. Chỉ kiểm tra ở giao diện là không đủ.
-- Công bố kết quả: khóa internship, xác minh `version`, trạng thái, revision và điều kiện rồi tạo result/audit/notification trong một transaction.
-- Khi sửa nhật ký/nhiệm vụ/đánh giá phải khóa hoặc kiểm tra version hồ sơ cha để không vượt qua thời điểm hồ sơ chuyển UNDER_REVIEW hay công bố.
-- CHECK không xử lý được tổng trọng số qua nhiều hàng; thực hiện tại ranh giới publish/open trong service transaction, không tuyên bố rằng CHECK một hàng đảm bảo được tổng.
-
-## 9. Bộ tiêu chí khởi tạo đề xuất
-
-Hai nguồn có thể dùng bộ giống nhau ở phiên bản đầu; vẫn là hai template/policy độc lập.
-
-| Mã | Tiêu chí | Trọng số |
-| --- | --- | --- |
-| KNOWLEDGE | Kiến thức chuyên môn | 25% |
-| TECHNICAL | Kỹ năng chuyên môn | 25% |
-| COMMUNICATION | Giao tiếp | 15% |
-| RESPONSIBILITY | Trách nhiệm | 15% |
-| PROBLEM_SOLVING | Giải quyết vấn đề | 10% |
-| DISCIPLINE | Kỷ luật và thái độ | 10% |
-
-Không gắn tiêu chí đã dùng với template mới bằng cách sửa FK. Tạo bản sao và tăng version khi đổi tiêu chí/trọng số.
+Thiết kế logic chưa phải migration SQL. Constraint qua nhiều bảng, JSON schema và quy tắc bất biến cần được triển khai bằng service transaction và kiểm thử CSDL; không coi UUID hoặc ERD là biện pháp kiểm soát truy cập.

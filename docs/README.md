@@ -1,54 +1,70 @@
-# Tài liệu thiết kế dự án
+# Thiết kế website thu thập và phân tích dữ liệu thử nghiệm
 
-## Thiết kế hiện hành từ ngày 02 tháng 12 năm 2026
+Bản thiết kế 0.3 ngày 03/12/2026 cho website phục vụ thử nghiệm Focus/Sleep: người tham gia hoặc nhân viên upload dữ liệu theo ngày; hệ thống kiểm tra, phân tích nền, lưu lịch sử và cho phép đối chiếu giữa các phiên/ngày.
 
-Đề tài đã chuyển sang **website thu thập, kiểm tra và phân tích dữ liệu thử nghiệm theo ngày**, hỗ trợ dữ liệu Focus/Sleep và cả tự upload lẫn nhân viên upload thay.
+Hệ thống hỗ trợ cả tự upload và upload thay. Chưa có script/công thức phân tích đầu vào; quy trình QC và thống kê mô tả được thiết kế trước, các chỉ số chuyên biệt chỉ bật khi có phương pháp xác nhận. Tên sản phẩm chưa chốt.
 
-Bắt đầu tại [bộ thiết kế dữ liệu thử nghiệm](trial-data/README.md), gồm khảo sát dữ liệu mẫu, SRS, pipeline phân tích, ERD, kiến trúc và REST API. Các tài liệu InternInsight bên dưới chỉ là lịch sử, không phải yêu cầu đang áp dụng.
-
-## Thiết kế InternInsight trước khi đổi đề tài
-
-Bản thiết kế 0.1 ngày 30/11/2026 dành cho website thu thập, quản lý, phân tích và báo cáo dữ liệu thực tập. Mục tiêu là đủ rõ để chia công việc, thiết kế giao diện và bắt đầu xây dựng API. Đây là thiết kế đề xuất, chưa phải quy chế được nhà trường phê duyệt.
-
-## Tài liệu
+## Bộ tài liệu hiện hành
 
 | Tài liệu | Nội dung |
 | --- | --- |
-| [Đặc tả yêu cầu](01-SRS.md) | Phạm vi, phân quyền, quy tắc nghiệp vụ, tiêu chí nghiệm thu |
-| [Use case và quy trình](02-USE-CASES.md) | Tác nhân, ca sử dụng, luồng nghiệp vụ và trạng thái |
-| [Cơ sở dữ liệu](03-DATABASE.md) | ERD, bảng, khóa, ràng buộc và lưu lịch sử |
-| [Kiến trúc](04-ARCHITECTURE.md) | Module, bảo mật, lưu tệp, phân tích, triển khai |
-| [Danh sách REST API](05-REST-API.md) | Endpoint, quyền, hợp đồng dữ liệu và mã lỗi |
+| [Khảo sát dữ liệu mẫu](00-SAMPLE-DATA.md) | Bằng chứng từ hai CSV và bốn ảnh, các điểm chưa xác định |
+| [Yêu cầu và quy trình](01-SRS.md) | Phân quyền, ngày thử nghiệm, upload, trạng thái, nghiệm thu |
+| [Use case và trạng thái](02-USE-CASES.md) | Tác nhân, luồng chính/ngoại lệ và điều kiện chuyển trạng thái |
+| [Quy trình kiểm tra và phân tích](06-ANALYSIS.md) | QC, thời gian, nhãn, chỉ số, khả năng tái lập |
+| [ERD và dữ liệu](03-DATABASE.md) | Người tham gia, phiên đo, tệp, job, kết quả có phiên bản |
+| [Kiến trúc và giao diện](04-ARCHITECTURE.md) | Upload tiếp tục, worker nền, lưu trữ, các màn hình |
+| [REST API](05-REST-API.md) | Endpoint và hợp đồng cho toàn bộ quy trình |
 
-## Phạm vi đã dùng để thiết kế
+## Quy trình một ngày
 
-Nền tảng phục vụ một trường, kết nối quản trị viên, sinh viên, giảng viên và người hướng dẫn doanh nghiệp. Nhà trường sở hữu các đợt thực tập và chịu trách nhiệm công bố kết quả. Dữ liệu nhiều học kỳ được lưu để so sánh.
+```mermaid
+flowchart LR
+  A[Chọn người tham gia và ngày] --> B[Tạo phiên Focus hoặc Sleep]
+  B --> C[Upload CSV và ảnh tham chiếu]
+  C --> D[Check data tự động]
+  D --> E{Dữ liệu đủ điều kiện?}
+  E -->|Cần bổ sung| F[Sửa metadata hoặc upload bản mới]
+  F --> D
+  E -->|Đạt| G[Analyze data tự động]
+  G --> H[Kết quả, biểu đồ và báo cáo]
+  H --> I[Lịch sử từng ngày và so sánh]
+```
 
-Ưu tiên hoàn thiện nghiệp vụ và phân tích mô tả. AI/ML, chat thời gian thực, tích hợp hệ thống đào tạo và đăng ký tuyển dụng công khai nằm ngoài phiên bản đầu. Chưa cần dịch vụ Python riêng; KPI được tính từ PostgreSQL qua Spring Boot.
+Một ngày có nhiều phiên; một phiên ngủ có thể qua nửa đêm. `experimentDate` mặc định là ngày bắt đầu theo múi giờ phiên, độc lập ngày upload và ngày ứng dụng gán kết quả. Không gộp Focus và Sleep vào một điểm.
 
-## Các giả định cần xác nhận trước khi khóa thiết kế
+## Phạm vi bản đầu
 
-| Vấn đề | Mặc định trong bản này | Ảnh hưởng khi thay đổi |
-| --- | --- | --- |
-| Đơn vị vận hành | Một trường, nhiều khoa/ngành/lớp | Nhiều trường cần mô hình tenant và cách ly dữ liệu |
-| Đăng ký | Một hồ sơ cho mỗi sinh viên trong một đợt | Nhiều nơi thực tập cần tách hồ sơ và các lần bố trí |
-| Trùng thời gian | Không có hai hồ sơ đã duyệt trùng lịch | Ngoại lệ cần quyền phê duyệt và ghi lý do |
-| Tài khoản | Admin cấp, không tự đăng ký công khai | Mở đăng ký cần xác thực và kiểm duyệt |
-| Nhật ký | Một bản/ngày, doanh nghiệp xác nhận | Nhật ký tuần hoặc duyệt hai cấp cần điều chỉnh |
-| Điểm | Thang 10, doanh nghiệp 40%, giảng viên 60% | Phải xác nhận với quy chế trường |
-| Hoàn thành | Đủ giờ, đủ nhật ký, đủ nhiệm vụ, báo cáo duyệt, điểm đạt | Điều kiện chính thức cần trường quyết định |
-| Đính kèm | PDF/JPG/PNG, tối đa 10 MiB/tệp | Định dạng và dung lượng có thể cấu hình |
-| Quy mô kiểm thử | 2.000 sinh viên/đợt, 100 người dùng đồng thời | Cần đo và điều chỉnh theo hạ tầng thật |
-| Nhân sự và thời hạn | Chưa xác định | Chỉ đề xuất thứ tự triển khai, chưa cam kết lịch |
+- Quản lý người tham gia bằng mã, phân công nhân viên, phiên đo và điều kiện âm thanh.
+- Upload CSV lớn có thể tiếp tục; ảnh PNG/JPG là tài liệu đối chiếu, không phải dữ liệu nhãn tự động.
+- Tự kiểm tra cấu trúc, kiểu dữ liệu, trục thời gian và mức độ sẵn sàng phân tích.
+- Thống kê mô tả ch1/ch2, kiểm kê mã focus/stage, biểu đồ tín hiệu và lịch dữ liệu từng ngày.
+- Chỉ tính thời lượng trạng thái/điểm chuyên biệt khi có quy ước nhãn, trục thời gian và thuật toán được xác nhận, có phiên bản.
+- Lưu kết quả cũ, chạy lại, review và xuất báo cáo theo quyền.
 
-Các giá trị trên là mặc định đề xuất, không suy ra từ quy định của bất kỳ trường nào. Mọi cấu hình ảnh hưởng điểm được cố định khi mở đợt.
+## Các quyết định chưa chốt
+
+| Vấn đề | Cách xử lý hiện tại |
+| --- | --- |
+| Loại thiết bị, ý nghĩa/đơn vị ch1/ch2 và x/y/z | Giữ tên cột gốc; chưa gán là EEG, µV hay gia tốc vật lý |
+| Tần số lấy mẫu và timestamp theo mẫu hay gói | QC ghi nhận, chưa tự nội suy thời gian mẫu |
+| Ý nghĩa sensor, mã -1, miền giá trị focus và mapping stage | Lưu mã nguyên gốc; chưa coi -1 là lỗi/giấc ngủ hay focus=68 là nhãn |
+| Công thức điểm Focus/Sleep trên ứng dụng | Chưa có; không tự tạo điểm thay thế rồi gọi là tương đương |
+| Âm thanh đã phát, thời gian phát và mục tiêu thử nghiệm | Người upload nhập, ảnh chỉ hỗ trợ đối chiếu |
+| Ai được thấy kết quả người tham gia | Mặc định người tham gia xem của mình, nhân viên chỉ người được giao |
+| Quy mô, thời hạn lưu và tiêu chí đạt chuyên môn | Cần đơn vị thử nghiệm xác nhận trước vận hành |
 
 ## Thứ tự triển khai
 
-1. Xác thực, phân quyền, danh mục, tài khoản và đợt thực tập.
-2. Đăng ký, doanh nghiệp xác nhận, phân công giảng viên và duyệt hồ sơ.
-3. Kế hoạch, nhiệm vụ, nhật ký, minh chứng và thông báo trong hệ thống.
-4. Đánh giá, báo cáo cá nhân, xét hoàn thành và công bố kết quả.
-5. Dashboard, bộ lọc, cảnh báo, xuất CSV/Excel/PDF và kiểm thử xuyên suốt.
+1. Tài khoản, người tham gia, phân công, phiên theo ngày và upload có tiếp tục.
+2. QC nền, lưu tệp gốc, kết quả mô tả và biểu đồ phục vụ kiểm tra.
+3. Chốt tài liệu thiết bị, mapping nhãn và thuật toán; bổ sung kết quả Focus/Sleep đủ điều kiện.
+4. Review, so sánh nhiều ngày, xuất báo cáo và kiểm thử trên bộ dữ liệu chuẩn được xác nhận.
 
-Mỗi bước cần kiểm tra quyền truy cập theo hồ sơ trước khi chuyển sang bước kế tiếp. Phiên bản đầu hoàn chỉnh bao gồm cả năm bước.
+## Quy ước dùng chung
+
+- `participant` là người được đo; `user` là người thao tác; `uploader` lấy từ tài khoản đăng nhập.
+- Một ngày có nhiều session; một dataset là một bản CSV bất biến của một session.
+- Một run gắn chính xác dataset, metadata revision và profile version, không tự chuyển sang input mới.
+- Preview là kết quả xem trước; kết quả dùng trong báo cáo chính thức cần review ACCEPTED và được chọn cho phiên.
+- Toàn bộ tài liệu trong thư mục này cùng mô tả một hệ thống. ERD là mô hình logic, API là hợp đồng thiết kế; chưa có migration/OpenAPI đầy đủ hay website vận hành.

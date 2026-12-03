@@ -1,105 +1,100 @@
-# Kiến trúc hệ thống InternInsight
+# Kiến trúc và giao diện website thử nghiệm
 
-## 1. Phương án triển khai
+## 1. Công nghệ đề xuất
 
-Dùng modular monolith: một Spring Boot REST API chia module theo nghiệp vụ, một React SPA, một PostgreSQL và một MinIO private. Công nghệ dựa trên hướng đề xuất trong tài liệu đầu vào; phiên bản thư viện sẽ được chốt khi khởi tạo dự án, chưa quy định phiên bản trong thiết kế này.
+React + Vite cho giao diện; FastAPI cho API và Python worker dùng chung package nghiệp vụ; PostgreSQL cho metadata/job; object storage private có API multipart tương thích S3 cho tệp lớn. API và worker dùng chung một codebase Python cho kiểm tra và phân tích dữ liệu. Chưa có mã nguồn hoặc phiên bản thư viện được chốt.
 
 ```mermaid
 flowchart TB
-  U[Trình duyệt theo vai trò] -->|HTTPS| P[Reverse proxy cùng origin]
-  P --> F[React và Vite]
-  P -->|/api| B[Spring Boot REST API]
-  B --> AU[Identity và access]
-  B --> IM[Quản lý thực tập]
-  B --> EV[Đánh giá và kết quả]
-  B --> AN[Analytics và reporting]
-  AU --> DB[(PostgreSQL)]
-  IM --> DB
-  EV --> DB
-  AN --> DB
-  IM --> FS[Quản lý tệp và kiểm tra upload]
-  FS --> AV[Bộ quét tệp]
-  FS --> M[(MinIO private)]
+  U[Người tham gia hoặc nhân viên] --> UI[React website]
+  UI -->|HTTPS, metadata và trạng thái| API[FastAPI]
+  UI -->|Upload parts bằng URL có hạn| OS[(Object storage private)]
+  API --> DB[(PostgreSQL)]
+  API -->|Khởi tạo, xác minh, complete multipart| OS
+  W[Python worker riêng] -->|Claim job, lease, commit| DB
+  W -->|Đọc raw, ghi artifacts| OS
+  API -->|Đọc kết quả và dữ liệu rút gọn| OS
 ```
 
-Tệp được upload/download qua API để kiểm tra quyền và giới hạn dung lượng; không đưa MinIO ra internet. Bộ quét tệp là thành phần triển khai trước khi dùng dữ liệu thật; môi trường phát triển dùng tệp mẫu, không tự đánh dấu READY khi quét thất bại.
+API và worker là hai process từ cùng codebase, không phải hai nhóm nghiệp vụ microservice. Không xử lý CSV hàng trăm MB trong HTTP request hoặc task chỉ gắn vòng đời API. Tài liệu FastAPI phân biệt tác vụ nền nhỏ với xử lý nặng cần cơ chế chạy riêng: [Background Tasks](https://fastapi.tiangolo.com/tutorial/background-tasks/).
 
-## 2. Module backend
+## 2. Upload tiếp tục khi mất mạng
 
-| Module | Trách nhiệm | Phụ thuộc nghiệp vụ |
-| --- | --- | --- |
-| identity | Tài khoản, phiên, đổi mật khẩu, RBAC | Không phụ thuộc nghiệp vụ thực tập |
-| catalog | Khoa/ngành/lớp, hồ sơ, doanh nghiệp | identity |
-| internship | Đợt, danh sách tham gia, đăng ký, phân công, kế hoạch | catalog, identity |
-| activity | Nhật ký, nhiệm vụ, phản hồi | internship |
-| evaluation | Template, policy, điểm, xét và công bố, đính chính | internship, activity |
-| reporting | Báo cáo cá nhân, dashboard, cảnh báo, xuất tệp | internship, activity, evaluation |
-| files | Upload, kiểm tra/quét, quyền tải, dọn tệp rác | Access policy của đối tượng cha |
-| notification và audit | Thông báo trong hệ thống, truy vết | User và sự kiện nghiệp vụ |
+1. API xác thực quyền session, dung lượng và quota; tạo object key ngẫu nhiên, upload record và storage multipart ID.
+2. Đề xuất part 16 MiB, tối đa hai part đồng thời để hạn chế RAM trình duyệt. API cấp URL ngắn hạn cho đúng object/upload/part, không cấp credentials bucket.
+3. Trình duyệt upload part trực tiếp; CORS giới hạn origin/header cần thiết. Upload progress hiển thị byte, độc lập progress xử lý.
+4. Resume gọi API đối chiếu ListParts phía storage, kiểm tra đúng user/session/quyền còn hiệu lực; URL hết hạn được cấp lại. Không mặc định một file cùng tên là file cũ, cần so size và fingerprint/checksum của file đã chọn.
+5. Complete chỉ do API thực hiện sau kiểm tra số phần, thứ tự, kích thước từng phần và tổng mong đợi; ghi trạng thái COMPLETING, hoàn tất object, tạo dataset VERIFYING và enqueue QC.
+6. Worker tính SHA-256 toàn object theo stream và so expected hash nếu có. ETag multipart không được coi là SHA-256 toàn tệp.
+7. Job dọn abort upload quá 24 giờ không hoạt động và xóa object mồ côi sau kiểm tra DB; giới hạn quota cả multipart chưa complete. Reconcile trạng thái nếu process chết giữa storage complete và DB commit.
 
-Trong mỗi module: controller nhận DTO và kiểm tra hình thức; service kiểm tra quyền/quy tắc/giao dịch; repository truy vấn; entity không trả trực tiếp qua API. Chỉ tạo interface khi có nhu cầu thay thế thực tế. Không tạo microservice, message broker, Redis hoặc kho dữ liệu riêng trong bản đầu.
+S3 multipart cho phép upload từng phần và gửi lại phần lỗi; complete mới ghép object. Cách triển khai dựa trên [tài liệu multipart của S3](https://docs.aws.amazon.com/AmazonS3/latest/userguide/mpuoverview.html), cần kiểm thử tương thích cụ thể với storage được chọn. Không suy rằng mọi tính năng checksum của AWS đều có trên MinIO.
 
-## 3. Xác thực và phân quyền
+URL upload có hạn đề xuất 5 phút; thu hồi quyền ngăn cấp URL mới nhưng URL đã cấp còn hiệu lực đến khi hết hạn. Complete vẫn kiểm tra lại quyền. Đường download nhạy cảm đi qua API stream để kiểm tra quyền tại thời điểm tải, không có public bucket.
 
-1. Đăng nhập trả access JWT hạn đề xuất 15 phút, giữ trong bộ nhớ frontend. Refresh token ngẫu nhiên hạn đề xuất 7 ngày trong cookie HttpOnly, Secure, SameSite=Lax, Path giới hạn cho auth.
-2. Chỉ lưu hash refresh token ở DB. Refresh quay vòng token trong giao dịch; token bị dùng lại thu hồi chuỗi phiên liên quan. Thao tác refresh/logout kiểm tra Origin và CSRF token.
-3. API nghiệp vụ nhận Bearer JWT. Mỗi request kiểm tra user active và `token_version` hiện tại; đổi mật khẩu/reset/khóa tài khoản tăng token_version và thu hồi refresh session để access token cũ mất hiệu lực ngay.
-4. Không đưa JWT vào URL, log hoặc localStorage. Cùng origin qua reverse proxy; môi trường dev chỉ cho phép origin được cấu hình rõ.
-5. Quyền theo hồ sơ được áp dụng trong service và truy vấn danh sách: STUDENT qua participant.student.user_id; LECTURER qua lecturer.user_id; COMPANY qua supervisor.user_id; ADMIN theo quyền quản trị.
-6. Tệp, export, dashboard và notification link áp dụng cùng policy. `created_by` không tự cấp quyền vĩnh viễn khi người hướng dẫn đã bị thay.
-7. Trả 404 cho đối tượng nằm ngoài phạm vi để không tiết lộ tồn tại; trả 403 cho hành động bị cấm trên đối tượng đã được phép xem.
+## 3. Queue và độ bền job
 
-Admin cấp mật khẩu tạm, buộc đổi ở lần đăng nhập đầu; không gửi mật khẩu qua thông báo trong hệ thống. Chức năng quên mật khẩu qua email nằm ngoài bản đầu, admin thực hiện reset có audit và buộc đổi.
+Bản đầu dùng bảng processing_runs trong PostgreSQL, worker claim bằng `FOR UPDATE SKIP LOCKED`, ghi lease và commit ngay. PostgreSQL mô tả SKIP LOCKED phù hợp với các consumer trên bảng dạng queue trong [tài liệu SELECT](https://www.postgresql.org/docs/current/sql-select.html). Đây không phải cách lấy snapshot phân tích nhất quán.
 
-## 4. Xử lý tệp
+- Một worker chạy một job nặng tại một thời điểm cho demo; heartbeat định kỳ, timeout và retry tối đa đề xuất ba lần cho lỗi hạ tầng.
+- Schema sai hoặc thiếu metadata không retry tự động như lỗi mạng; trả QC/metric reason để người dùng bổ sung.
+- Lease hết hạn được scheduler nhỏ thu hồi. Mọi ghi kết quả có attempt token để chặn worker cũ commit muộn.
+- Artifact ghi vào prefix theo run/attempt; chỉ trỏ DB tới artifacts đã hoàn tất. Attempt thất bại được dọn sau khi chắc chắn không được tham chiếu.
+- Chạy lại cùng fingerprint trả run có sẵn. Run lỗi có endpoint retry riêng; không sinh vô hạn job trùng khi người dùng bấm nhiều lần.
+- Thành công QC và enqueue ANALYSIS trong cùng DB transaction sau khi tệp đã toàn vẹn; không phụ thuộc trình duyệt còn mở.
 
-- Kiểm tra quyền upload hồ sơ → giới hạn stream 10 MiB → kiểm tra đuôi, MIME và chữ ký tệp → sinh object key ngẫu nhiên → lưu QUARANTINED → quét → READY hoặc REJECTED.
-- MIME cho phép: application/pdf, image/jpeg, image/png. Không hỗ trợ HTML/SVG/Office/macro trong bản đầu. Tên gốc chỉ là metadata, không dùng làm đường dẫn object.
-- Chỉ READY mới gắn/gửi được. Download dùng Content-Disposition attachment và nosniff; tệp PDF có thể mở qua viewer được kiểm soát sau này.
-- DB và object store không có transaction chung: upload chưa liên kết có hạn 24 giờ, tác vụ dọn kiểm tra DB trước khi xóa; log lỗi và thử lại khi xóa thất bại.
-- Không xóa tệp đã thuộc bản công bố/lịch sử. Chỉ chủ upload xóa tệp chưa gửi/chưa được tham chiếu; xóa không được làm mất minh chứng đã xác nhận.
+Chưa cần Redis/Celery; bổ sung hàng đợi chuyên dụng khi số job, ưu tiên hoặc vận hành nhiều worker vượt khả năng đã đo của phương án DB queue.
 
-## 5. Analytics và báo cáo
+## 4. Phân tích và hiển thị dữ liệu lớn
 
-SQL aggregation tính KPI và series theo bộ lọc, service áp dụng định nghĩa trong SRS. Không lấy toàn bộ nhật ký về frontend để tính. Truy vấn lấy điểm hiện hành qua result_version mới nhất và tránh nhân bản hàng khi join nhiệm vụ/nhật ký/đánh giá bằng cách aggregate từng tập trước.
+Worker parse theo chunk bằng thư viện dữ liệu Python được chọn khi triển khai; dùng tích lũy mean/variance/RMS và counter. Không đổi dòng timestamp trùng thành một mẫu. Tạo Parquet chuẩn hóa khi có lợi cho xem lại/feature, giữ raw riêng và version quy tắc chuyển đổi.
 
-Dashboard trả `asOf`, filter đã áp dụng, tổng mẫu và dữ liệu trống rõ ràng. Báo cáo tổng hợp chạy trong transaction read-only REPEATABLE READ để các sheet/chỉ số cùng một snapshot. Dữ liệu lớn hơn giới hạn yêu cầu thu hẹp bộ lọc ở phiên bản đầu; thêm job bất đồng bộ khi có nhu cầu đo được.
+Trình duyệt nhận envelope min/max/mean theo bucket hoặc số điểm giới hạn, không nhận hàng triệu điểm. Endpoint signal cho tối đa 5.000 bucket mỗi kênh trong phạm vi người dùng chọn; trục sampleIndex nếu chưa có timeline đáng tin cậy. Envelope chỉ phục vụ hiển thị, không dùng để tính feature. Timeline nhãn dùng run-length/interval đã xác định; unknown/gap không bị lấp bằng đường liên tục.
 
-CSV dùng UTF-8 BOM cho Excel; escape delimiter/quote/newline và vô hiệu hóa giá trị bắt đầu bằng `=`, `+`, `-`, `@`, tab/CR để ngăn công thức ngoài ý muốn. Excel dùng cell text cho đầu vào người dùng. PDF dùng template server, font tiếng Việt được đóng gói, không tải URL/HTML tùy ý từ dữ liệu người dùng.
+Chart và API cần trả loại trục, đơn vị hoặc “chưa xác định”, downsampling method, số mẫu và runId. Report cùng runId phải khớp UI; số liệu ứng dụng tham chiếu hiển thị ở vùng riêng.
 
-Đề xuất Apache POI cho XLSX, JasperReports cho PDF; chọn phiên bản và kiểm tra tương thích/giấy phép khi triển khai. Chưa cần Pandas cho tổng hợp mô tả. Nếu nghiên cứu ML về sau, dùng dữ liệu đã khử định danh, có nhãn, đo chất lượng và đánh giá riêng trước khi tích hợp.
+## 5. Các màn hình
 
-## 6. Đồng thời và tác vụ nền
+| Màn hình | Nội dung và hành động chính |
+| --- | --- |
+| Tổng quan | Chọn nghiên cứu/người/ngày; số phiên, chờ upload, QC lỗi, đang chạy, đã review |
+| Lịch dữ liệu | Ngày thử nghiệm, các phiên Focus/Sleep; biểu tượng thiếu chỉ khi có lịch yêu cầu |
+| Upload | Chọn participant/ngày/loại; nhập thiết bị, giờ, audio; upload progress/resume; ảnh tùy chọn |
+| Check data | Header, số dòng, QC findings theo mức/cột, giả định thời gian, yêu cầu bổ sung |
+| Analyze | Giai đoạn xử lý, số dòng đã đọc hoặc progress ước lượng; không giả phần trăm chính xác |
+| Kết quả phiên | Chất lượng, số mô tả, đồ thị raw rút gọn, mã/nhãn, chỉ số unavailable và lý do |
+| So sánh ngày | Chọn metric/phương pháp tương thích, ngưỡng bao phủ, từng phiên hoặc phép gộp đã định nghĩa |
+| Review | Dataset/revision/profile, artifacts, ACCEPTED/REJECTED và chọn kết quả chính thức |
+| Quản trị | Tài khoản, phân công, lịch yêu cầu, schema/mapping/profile, audit và quota |
 
-- Duyệt hồ sơ, điểm và công bố chạy trong transaction với khóa/version như thiết kế DB.
-- Thông báo nghiệp vụ lưu cùng transaction bằng INSERT; UI lấy lại qua API. Không cần gửi email hay broker.
-- Cảnh báo tính khi truy vấn dashboard để không bị lỗi thời. Job nhắc định kỳ chỉ thêm khi có yêu cầu, cần khóa chống gửi trùng khi chạy nhiều instance.
-- Job hiện có: dọn upload chưa liên kết và phiên hết hạn. Tác vụ có tính lặp an toàn và log số lượng/thất bại; không tự đổi đợt CLOSED.
-
-## 7. Frontend và cấu trúc đề xuất
+Wireframe kết quả theo ngày:
 
 ```text
-backend/
-  src/main/java/.../
-    identity/ catalog/ internship/ activity/
-    evaluation/ reporting/ files/ notification/ audit/
-frontend/
-  src/
-    app/                 # router, session, layout
-    features/            # theo nhóm nghiệp vụ
-    shared/              # API client, form, table thật sự dùng chung
-docs/
-deploy/
+Người tham gia P001  |  Ngày thử nghiệm 29/10/2026  |  Focus / Sleep
+Phiên Focus: 22:01…22:11  |  Bản CSV v1  |  Kết quả run…
+[Đã upload] [QC cảnh báo] [Phân tích mô tả hoàn tất] [Chưa review]
+
+Số dòng      Khoảng đồng hồ       Nhãn/điểm
+156.825      10m27,901s (*)       Chưa đủ mapping để tính
+
+Tín hiệu ch1/ch2 theo sampleIndex  |  Phân bố mã nguyên gốc
+Các vấn đề: timestamp trùng; chưa có đơn vị và quy ước nhãn
+Ảnh ứng dụng tham chiếu           |  Phiên bản và giới hạn phương pháp
+[Bổ sung metadata] [Upload bản mới] [Chạy lại] [Review] [Xuất báo cáo]
 ```
 
-Frontend: React + Vite + Tailwind, biểu đồ dùng Recharts theo hướng ban đầu. Server là nguồn quyết định quyền, trạng thái và điểm; ẩn nút trên UI chỉ để hướng dẫn thao tác. Chỉ lưu token trong bộ nhớ, dùng refresh để khôi phục phiên khi tải lại trang.
+(*) Ví dụ khoảng đồng hồ trên dữ liệu mẫu; cần xác nhận ngày/múi giờ trước khi dùng như metric chính thức.
 
-Trang chung: đăng nhập, đổi mật khẩu, hồ sơ, thông báo. Admin: dashboard, danh mục, tài khoản, đợt, hồ sơ chờ duyệt, kết quả. SV: hồ sơ/kế hoạch, nhật ký, nhiệm vụ, báo cáo, kết quả. GV: SV phụ trách, kế hoạch/báo cáo chờ duyệt, nhiệm vụ, đánh giá, xét kết quả. DN: hồ sơ tiếp nhận, SV được giao, nhật ký chờ xác nhận, nhiệm vụ và đánh giá.
+## 6. Bảo mật và vận hành
 
-## 8. Triển khai và kiểm thử
+API dùng phiên server lưu hash token, cookie HttpOnly/Secure/SameSite, cùng origin qua reverse proxy; mọi request thay đổi trạng thái kiểm tra CSRF/Origin. Hash mật khẩu bằng thuật toán được framework hỗ trợ và cấu hình an toàn khi triển khai. Khóa user/đổi mật khẩu thu hồi phiên ngay. Mật khẩu tạm đặt must_change_password, chỉ cho xem /me, đổi mật khẩu và logout trước khi đổi thành công.
 
-Docker Compose cho môi trường demo gồm proxy/frontend, backend, PostgreSQL, MinIO và bộ quét tệp. Secret nằm ngoài Git; không có tài khoản admin/mật khẩu mặc định đưa lên môi trường thật. Dùng Flyway cho schema migration, dữ liệu demo tách khỏi dữ liệu vận hành.
+Kiểm tra scope ở service và truy vấn; file/download/export/run phải truy ra session → enrollment → assignment hoặc linked participant. Export nhiều phiên kiểm tra toàn bộ input, không chỉ người tạo. Phiên quarantine bị ẩn khỏi participant/staff ở mọi endpoint, gồm artifact/reference/export đã sinh; worker hủy hoặc không commit tác vụ liên quan. CSV là dữ liệu, không phải code; giới hạn field size, số cột, row length, thời gian xử lý, RAM và đĩa tạm. Không hỗ trợ ZIP trong bản đầu. Dọn tên tệp khi download và dùng nosniff; ảnh kiểm tra loại thật, không cho SVG/HTML.
 
-Log có request ID, thời gian, status và actor ID phù hợp; không ghi token, mật khẩu, nội dung nhật ký hoặc body upload. Health check phân biệt API sống và phụ thuộc sẵn sàng. Backup DB và object store nhất quán theo mốc sao lưu, mã hóa bản sao, giới hạn người tải và diễn tập phục hồi.
+CSV/XLSX xuất không để nội dung người dùng trở thành công thức. PDF dùng template kiểm soát và font tiếng Việt, không render URL tùy ý. Báo cáo có source hash, runId, profile version và nhãn review; log chỉ có ID kỹ thuật, không dump nội dung raw hoặc tên thật.
 
-Khi triển khai cần: unit test công thức điểm/cảnh báo; integration test PostgreSQL cho unique/transaction/trạng thái; kiểm thử quyền theo ma trận, ID tài nguyên người khác; test hai yêu cầu duyệt/công bố đồng thời; E2E cho quy trình đủ bốn vai trò; kiểm tra PDF tiếng Việt, export và upload; đo tải theo NFR. Tài liệu hiện chưa bao gồm mã nguồn hay kết quả đo thực tế.
+Docker Compose demo gồm UI/proxy, API, worker, PostgreSQL và object store. Secret ngoài Git; backup DB và object cùng mốc, hạn chế quyền tải, diễn tập restore. Dữ liệu thật chỉ dùng sau khi chốt quyền xem, lưu/xóa và việc chia sẻ kết quả với người tham gia.
+
+## 7. Kiểm chứng khi triển khai
+
+Benchmark cả CSV Sleep mẫu; đo RSS, thời gian đọc/QC/phân tích/downsample, số byte truyền UI. Kiểm thử resume/retry/lease, complete lặp, stale metadata, checksum sai, quyền bị thu hồi giữa upload và complete, file tham chiếu từ người khác, unknown label và qua đêm. Các kiểm thử này mới là kế hoạch; chưa có website hay worker vận hành trong bộ thiết kế hiện tại.

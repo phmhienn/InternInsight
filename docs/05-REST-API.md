@@ -1,241 +1,167 @@
-# Danh sách REST API InternInsight
+# REST API cho dữ liệu thử nghiệm
 
-## 1. Quy ước chung
+Base path `/api/v1`; JSON camelCase; UUID; timestamp ISO 8601 có offset, experimentDate dạng YYYY-MM-DD. Mọi endpoint yêu cầu phiên hợp lệ trừ login và cấp CSRF token. Role chỉ là điều kiện đầu, luôn kiểm tra participant/assignment và quyền thao tác.
 
-Base path `/api/v1`. JSON dùng camelCase, ID UUID, thời điểm ISO 8601 có offset, ngày `YYYY-MM-DD`. Phân trang `page=0&size=20`, tối đa 100, sort chỉ cho phép trường được khai báo. Mọi filter được kết hợp với phạm vi quyền server, không dùng filter thay thế quyền.
+## 1. Quy ước
 
-Ký hiệu: A = ADMIN, S = STUDENT, L = LECTURER, C = COMPANY, * = đã đăng nhập. “Được giao” luôn chỉ phân công hiện tại. Endpoint có role phù hợp vẫn phải kiểm tra đối tượng và trạng thái theo SRS.
-
-POST tạo mới trả 201 và Location; GET/PATCH/chuyển trạng thái trả 200 với dữ liệu mới; DELETE hoặc logout trả 204. Body update và hành động chuyển trạng thái phải có `version` hiện tại, trừ tạo mới, auth và đánh dấu thông báo. Không cho client truyền điểm tổng, actor ID, student ID của chủ nhật ký hoặc `status` tùy ý.
-
-Danh sách trả dạng:
-
-```json
-{
-  "items": [],
-  "page": 0,
-  "size": 20,
-  "totalElements": 0,
-  "totalPages": 0
-}
-```
-
-Lỗi trả `application/problem+json`, ví dụ:
+- A = ADMIN, S = STAFF có phân công/quyền tương ứng, P = PARTICIPANT đúng tài khoản liên kết. GET collection cũng áp dụng scope; không dùng participantId do client truyền để cấp quyền.
+- Tạo mới trả 201; thao tác enqueue trả 202 với runId/status; đọc/sửa 200; logout/xóa draft 204. Phân trang page=0, size=20, max=100; trường sort/filter có allowlist.
+- PATCH metadata/profile draft có `version`. Object bất biến không có PATCH. Hành động có `Idempotency-Key` theo actor + route + session; cùng key khác body trả 409.
+- Quyền ngoài phạm vi trả 404, hành động không được phép trên tài nguyên đã xem được trả 403. 409 cho version/state/idempotency conflict; 422 cho thiếu điều kiện nghiệp vụ; 413 cho quá dung lượng; 415 cho loại tệp; 429 cho quota/rate limit.
+- Lỗi dạng Problem Details gồm type, title, status, code, traceId, errors; không trả stack trace hay đường dẫn máy chủ.
 
 ```json
 {
-  "type": "urn:interninsight:invalid-state-transition",
-  "title": "Không thể gửi nhật ký ở trạng thái hiện tại",
-  "status": 409,
-  "code": "INVALID_STATE_TRANSITION",
+  "type": "urn:trial-data:metadata-required",
+  "title": "Cần xác nhận thời gian bắt đầu phiên",
+  "status": 422,
+  "code": "METADATA_REQUIRED",
   "traceId": "request-id",
-  "errors": [{"field": "status", "message": "Nhật ký đã được xác nhận"}]
+  "errors": [{"field": "startedAt", "message": "CSV chỉ có giờ, chưa có ngày đầy đủ"}]
 }
 ```
 
-| HTTP | Ý nghĩa |
-| --- | --- |
-| 400 | JSON/kiểu dữ liệu/field không hợp lệ |
-| 401 | Thiếu/hết hạn/đã thu hồi phiên |
-| 403 | Được xem đối tượng nhưng không có quyền thao tác |
-| 404 | Không tồn tại hoặc ngoài phạm vi truy cập |
-| 409 | Trùng dữ liệu, version cũ, trạng thái xung đột |
-| 413 | Tệp vượt giới hạn |
-| 415 | Loại tệp không hỗ trợ |
-| 422 | Không thỏa quy tắc nghiệp vụ, ví dụ tổng trọng số sai |
-| 429 | Vượt giới hạn request/đăng nhập |
-
-Các POST hành động lặp lại với version cũ trả 409; không tạo thông báo/kết quả mới. Request công bố có khóa duy nhất `(internshipId, resultVersion)` để ngăn công bố trùng. Client tải lại khi 409, không tự ghi đè.
-
-## 2. Xác thực và tài khoản
+## 2. Tài khoản, người tham gia và lịch
 
 | Method | Path | Quyền | Dữ liệu/hành vi |
 | --- | --- | --- | --- |
-| POST | `/auth/login` | Công khai | username, password; accessToken, expiresIn, user; set refresh cookie |
-| GET | `/auth/csrf` | Cùng origin | Cấp CSRF token cho refresh/logout; không trả refresh token |
-| POST | `/auth/refresh` | Cookie + CSRF | Quay vòng refresh, trả access token mới |
-| POST | `/auth/logout` | Cookie + CSRF | Thu hồi phiên và xóa cookie |
-| GET | `/me` | * | Hồ sơ, vai trò và mustChangePassword |
-| PATCH | `/me` | * | fullName, phone, version; không tự đổi role/mã SV |
-| POST | `/me/change-password` | * | currentPassword, newPassword; thu hồi mọi phiên, đăng nhập lại |
-| GET/POST | `/users` | A | Lọc role/active/search; tạo user kèm profile đúng vai trò |
-| GET/PATCH | `/users/{id}` | A | Cập nhật hồ sơ, không sửa role có lịch sử |
-| POST | `/users/{id}/set-active` | A | active, reason, version; khóa phải thu hồi phiên |
-| POST | `/users/{id}/reset-password` | A | Mật khẩu tạm, buộc đổi; không trả lại trong danh sách user |
+| POST | `/auth/login` | Công khai | username/password; tạo server session cookie, không trả password_hash |
+| GET | `/auth/csrf` | Cùng origin | CSRF token cho hành động thay đổi |
+| POST | `/auth/logout` | Đã đăng nhập | Thu hồi phiên cookie |
+| GET | `/me` | Tất cả | Role, linkedParticipant và quyền hiện hành |
+| POST | `/me/change-password` | Tất cả | currentPassword/newPassword, thu hồi phiên cũ |
+| GET/POST | `/users` | A | Cấp tài khoản, lọc role/active |
+| PATCH | `/users/{id}` | A | Hồ sơ/active, version; khóa thu hồi phiên |
+| POST | `/users/{id}/reset-password` | A | Mật khẩu tạm buộc đổi, audit |
+| GET/POST | `/participants` | Theo scope / A tạo | participantCode, linkedUserId tùy chọn |
+| GET/PATCH | `/participants/{id}` | Theo scope / A sửa | Không công khai định danh cá nhân |
+| GET/POST | `/studies` | Theo scope / A tạo | Nghiên cứu/đợt; defaultTimezone |
+| PATCH | `/studies/{id}` | A | Tên, trạng thái, múi giờ mặc định |
+| POST | `/studies/{id}/start` | A | DRAFT → RUNNING; có profile cơ bản và cấu hình hợp lệ |
+| POST | `/studies/{id}/close` | A | RUNNING → CLOSED; ngừng nhận dữ liệu mới, không xóa job/lịch sử |
+| POST | `/studies/{id}/reopen` | A | CLOSED → RUNNING, reason và version |
+| GET/PUT | `/studies/{id}/analysis-policies` | A | Default profile PUBLISHED và autoAnalyze riêng cho FOCUS/SLEEP |
+| GET/POST | `/studies/{id}/participants` | S,A theo scope / A thêm | Gắn participant vào nghiên cứu |
+| POST | `/enrollments/{id}/assignments` | A | staffUserId, canUpload/canReview/canExport |
+| POST | `/assignments/{id}/revoke` | A | Thu hồi quyền ngay, reason |
+| GET/PUT | `/enrollments/{id}/schedule` | Theo scope / A ghi | Danh sách ngày, loại, expectedCount; PUT kèm version lịch |
+| GET | `/calendar` | Theo scope | studyId, participantId, from, to; ngày và trạng thái các phiên/lịch yêu cầu |
 
-Tài khoản bắt buộc đổi mật khẩu chỉ được dùng `/me`, đổi mật khẩu và logout; các API khác từ chối cho đến khi đổi xong. Mật khẩu tạm phải chuyển cho người dùng bằng kênh được đơn vị vận hành chấp thuận, không có chức năng gửi email trong bản đầu.
+## 3. Phiên đo
 
-## 3. Danh mục
-
-| Method | Path | Quyền | Ghi chú |
+| Method | Path | Quyền | Dữ liệu/hành vi |
 | --- | --- | --- | --- |
-| GET | `/departments`, `/majors`, `/classes`, `/companies` | * | Danh mục tối thiểu, phân trang; không chứa điểm/hồ sơ SV |
-| POST | Các collection trên | A | Tạo danh mục |
-| GET | Các collection trên `/{id}` | * | Chi tiết danh mục công khai nội bộ |
-| PATCH | Các collection trên `/{id}` | A | Sửa tên/thông tin hoặc active, không xóa dữ liệu đã dùng |
-| GET | `/students`, `/lecturers`, `/company-supervisors` | A | Danh sách quản trị |
-| GET | `/companies/{id}/supervisors` | A,S | A xem đầy đủ; S chỉ tên/vị trí/ID người còn hoạt động để đăng ký |
+| GET/POST | `/sessions` | P,S,A theo scope | Lọc studyId/participantId/experimentDate/type; tạo phiên |
+| GET | `/sessions/{id}` | Theo scope | Metadata hiện hành, dataset đang chọn, QC/run, cờ stale |
+| PATCH | `/sessions/{id}/metadata` | P,S upload,A | version, fields, changeReason; tạo session_revision mới |
+| GET | `/sessions/{id}/revisions` | Theo scope | Lịch sử metadata |
+| POST | `/sessions/{id}/archive` | S có quyền upload,A | reason; ẩn khỏi xu hướng mặc định, không xóa dữ liệu |
+| POST | `/sessions/{id}/quarantine` | A | reason, version; ẩn với participant/staff, hủy job liên quan chưa hoàn tất |
+| GET | `/sessions/{id}/datasets` | Theo scope | Các bản CSV, uploader, hash, trạng thái |
+| POST | `/sessions/{id}/select-dataset` | P,S upload,A | datasetId, version, reason; không đổi nội dung CSV |
 
-Người dùng L/C xem sinh viên qua `/internships`, không có endpoint duyệt toàn bộ hồ sơ sinh viên trường. Company supervisor được tạo qua `/users` với companyId; sinh viên với classId; giảng viên với departmentId.
-
-## 4. Đợt và danh sách tham gia
-
-| Method | Path | Quyền | Ghi chú |
-| --- | --- | --- | --- |
-| GET | `/periods` | * | A xem mọi đợt; S qua participant; L/C qua hồ sơ được giao |
-| POST | `/periods` | A | Tạo DRAFT cùng lịch, chính sách hoàn thành/cảnh báo |
-| GET/PATCH | `/periods/{id}` | Xem theo phạm vi / A sửa | Chỉ sửa cấu hình trước OPEN |
-| GET/POST | `/periods/{id}/participants` | A | Thêm bằng studentIds, lỗi thì rollback cả batch |
-| DELETE | `/periods/{id}/participants/{studentId}` | A | Chỉ khi chưa có hồ sơ, trước RUNNING |
-| POST | `/periods/{id}/open` | A | Kiểm tra lịch, policy, participants; đóng băng cấu hình |
-| POST | `/periods/{id}/extend-registration` | A | registrationEnd, reason, version; trước startDate, còn OPEN |
-| POST | `/periods/{id}/start` | A | Đủ ngày bắt đầu, OPEN → RUNNING |
-| POST | `/periods/{id}/close` | A | Hết ngày kết thúc, tất cả hồ sơ có kết quả/hủy |
-
-## 5. Đăng ký và phân công
-
-| Method | Path | Quyền | Ghi chú |
-| --- | --- | --- | --- |
-| GET | `/internships` | * | Lọc periodId, status, companyId, majorId; luôn scope theo người gọi |
-| POST | `/internships` | S | periodId, companyId, supervisorId, positionName, objectives; SV từ token |
-| GET | `/internships/{id}` | * theo hồ sơ | Thông tin phù hợp vai trò, không lộ điểm chưa công bố |
-| PATCH | `/internships/{id}` | S chủ hồ sơ | Chỉ DRAFT/RETURNED; version |
-| POST | `/internships/{id}/submit` | S | Kiểm tra hạn, participant và dữ liệu |
-| POST | `/internships/{id}/company-confirm` | C được giao | Xác nhận tiếp nhận |
-| POST | `/internships/{id}/return` | C hoặc A | C từ SUBMITTED, A từ COMPANY_CONFIRMED; reason |
-| POST | `/internships/{id}/assignments` | A | lecturerId/supervisorId, reason, version; giữ công ty sau duyệt |
-| GET | `/internships/{id}/assignments` | A,L,C,S theo hồ sơ | Lịch sử phân công, không cấp quyền cho người cũ |
-| POST | `/internships/{id}/approve` | A | Khóa theo SV, kiểm tra trùng lịch, chụp học vụ |
-| POST | `/internships/{id}/start` | S | Kế hoạch APPROVED, đợt RUNNING và trong thời gian |
-| POST | `/internships/{id}/cancel` | A hoặc S giới hạn | reason; S chỉ DRAFT/RETURNED, chưa công bố |
-| POST | `/internships/{id}/begin-review` | L được giao | Hết thời gian, không có dữ liệu chờ duyệt; ACTIVE → UNDER_REVIEW |
-| POST | `/internships/{id}/resume` | A | UNDER_REVIEW → ACTIVE trước công bố, reason |
-
-Phân công đổi supervisor trước duyệt sẽ hủy xác nhận tiếp nhận trước đó và đưa hồ sơ về SUBMITTED để xác nhận lại. Thay supervisor sau duyệt cùng công ty không hủy trạng thái thực tập, nhưng phải có xác nhận admin về việc tiếp quản và audit. Quyền duyệt nhiệm vụ chưa kết thúc được chuyển theo quy tắc DB.
-
-## 6. Kế hoạch, nhật ký và nhiệm vụ
-
-| Method | Path | Quyền | Ghi chú |
-| --- | --- | --- | --- |
-| GET/PUT | `/internships/{id}/plan` | Xem theo hồ sơ / S sửa | PUT tạo hoặc thay nội dung DRAFT/RETURNED; tạo lần đầu version=0 |
-| POST | `/internships/{id}/plan/submit` | S | objectives, expectedResults, plannedHours đã đủ |
-| POST | `/internships/{id}/plan/approve` | L được giao | Duyệt kế hoạch |
-| POST | `/internships/{id}/plan/return` | L được giao | reason bắt buộc |
-| GET/POST | `/internships/{id}/logs` | Xem theo hồ sơ / S tạo | Lọc from, to, status |
-| GET/PATCH | `/logs/{id}` | Xem theo hồ sơ / S sửa | S sửa DRAFT/RETURNED |
-| POST | `/logs/{id}/submit` | S chủ hồ sơ | Kiểm tra ngày/giờ, version, tệp |
-| POST | `/logs/{id}/approve` | C được giao | Chỉ SUBMITTED |
-| POST | `/logs/{id}/return` | C được giao | reason, version |
-| GET/POST | `/internships/{id}/tasks` | Xem theo hồ sơ / L,C tạo | Lọc status, overdue, priority |
-| GET/PATCH | `/tasks/{id}` | Xem theo hồ sơ / người giao sửa | Người giao chỉ sửa nội dung trước SUBMITTED/DONE |
-| POST | `/tasks/{id}/start` | S chủ hồ sơ | TODO/RETURNED → IN_PROGRESS |
-| POST | `/tasks/{id}/submit` | S chủ hồ sơ | resultText, attachmentIds, version |
-| POST | `/tasks/{id}/approve` | Người giao hiện tại | SUBMITTED → DONE |
-| POST | `/tasks/{id}/return` | Người giao hiện tại | reason; SUBMITTED → RETURNED |
-| POST | `/tasks/{id}/cancel` | Người giao hiện tại | reason; chưa SUBMITTED/DONE |
-| GET | `/internships/{id}/progress` | Theo hồ sơ | Giờ, nhiệm vụ, nhật ký và ngày tính; không có điểm chưa công bố |
-
-Ví dụ tạo nhật ký:
+Ví dụ tạo phiên upload thay:
 
 ```json
 {
-  "logDate": "2026-11-30",
-  "content": "Xây dựng API quản lý nhiệm vụ",
-  "technologies": ["Java", "Spring Boot", "PostgreSQL"],
-  "workingHours": 8,
-  "achievedResults": "Hoàn thành API và kiểm thử phân quyền",
-  "difficulties": "Cần tối ưu truy vấn danh sách",
-  "attachmentIds": []
+  "studyId": "<uuid>",
+  "participantId": "<uuid>",
+  "sessionType": "SLEEP",
+  "experimentDate": "2026-10-29",
+  "timezone": "Asia/Ho_Chi_Minh",
+  "startedAt": "2026-10-29T22:57:28.043+07:00",
+  "endedAt": "2026-10-30T05:59:47.066+07:00",
+  "deviceModel": null,
+  "samplingRateHz": null,
+  "audio": {"condition": "SOUND", "tracks": [], "actualPlaybackSeconds": null}
 }
 ```
 
-Request gửi nhật ký: `{"version": 2}`. Response có `status: "SUBMITTED"`, version mới, submittedAt; server không cộng giờ được xác nhận cho đến khi approve.
+Giá trị <uuid> là ký hiệu, không phải ID hợp lệ. `uploadedBy` lấy từ phiên xác thực, không cho client mạo danh. Các thời điểm ví dụ suy theo tên tệp/giờ mẫu, người upload phải xác nhận ngày và múi giờ.
 
-## 7. Tệp, báo cáo và phản hồi
+Không sửa study/participant/loại phiên sau khi có upload. Phát hiện sai người: admin cách ly phiên khỏi truy cập thông thường, ghi audit, tạo phiên đúng và upload lại có kiểm tra quyền; không chuyển object qua người khác bằng PATCH. `archive` không tự là thao tác cách ly; cần endpoint quản trị `POST /sessions/{id}/quarantine` với reason để ẩn cả quyền participant/staff cho đến khi xử lý.
 
-| Method | Path | Quyền | Ghi chú |
+Tạo/upload/sửa metadata chỉ khi study RUNNING. CLOSED vẫn cho xem/xuất và staff có canUpload/admin yêu cầu check/analyze trên dataset/revision có sẵn; participant chỉ xem/xuất khi CLOSED. PATCH study không được tự đổi trạng thái bỏ qua các action start/close/reopen. Archive chỉ cho đọc lịch sử/xuất lịch sử, không tạo input mới; quarantine mặc định không có nút tự mở lại, admin xử lý bằng phiên mới đúng người có audit.
+
+## 4. Upload resumable và ảnh
+
+| Method | Path | Quyền | Hành vi |
 | --- | --- | --- | --- |
-| POST | `/internships/{id}/attachments` | S chủ hồ sơ | multipart file; 201 trả id/status QUARANTINED |
-| GET | `/attachments/{id}` | Theo quyền đối tượng cha | Metadata/trạng thái quét; tệp chưa liên kết chỉ uploader/A xem |
-| GET | `/attachments/{id}/download` | Theo quyền đối tượng cha | READY, private stream; 409 nếu đang quét |
-| DELETE | `/attachments/{id}` | Uploader | Chỉ tệp chưa gửi/chưa tham chiếu, không xóa lịch sử |
-| GET/PUT | `/internships/{id}/report` | S,L,A; C chỉ APPROVED / S sửa | Một báo cáo/hồ sơ, sửa DRAFT/RETURNED |
-| POST | `/internships/{id}/report/submit` | S | Có tệp PDF READY và đủ trường |
-| POST | `/internships/{id}/report/approve` | L được giao | Chỉ SUBMITTED |
-| POST | `/internships/{id}/report/return` | L được giao | reason |
-| GET/PUT | `/internships/{id}/feedback` | S chủ hồ sơ hoặc A xem / S sửa | ACTIVE đến trước đóng đợt, chưa gửi mới sửa |
-| POST | `/internships/{id}/feedback/submit` | S | Đủ bốn rating 1–5; gửi một lần |
+| POST | `/sessions/{id}/uploads` | P,S upload,A | purpose RAW/REFERENCE, filename, byteSize, mediaType, schemaVersion, expectedSha256 tùy chọn |
+| GET | `/uploads/{id}` | Theo scope và quyền upload | Status, expiresAt, partSize, danh sách part thực nhận phía storage |
+| POST | `/uploads/{id}/part-urls` | Theo scope và quyền upload | partNumbers hợp lệ, trả URL có hạn cho đúng part |
+| POST | `/uploads/{id}/complete` | Theo scope và quyền upload | API tự đối chiếu storage; idempotent; trả datasetId/qcRunId nếu RAW |
+| POST | `/uploads/{id}/abort` | Theo scope và quyền upload | Abort upload chưa complete; reason |
+| GET | `/files/{id}` | Theo scope file/session | Metadata, SHA khi đã verify; không lộ bucket/key nội bộ |
+| GET | `/files/{id}/download` | P,S export,A | Stream có quyền tại thời điểm tải, ghi audit |
+| POST | `/sessions/{id}/references` | P,S upload,A | Gắn ảnh READY/ghi chú, referenceDate, số liệu ứng dụng khai báo |
+| GET | `/sessions/{id}/references` | Theo scope | Tách khỏi metric website tạo |
 
-Tệp của báo cáo chưa APPROVED không được DN xem, kể cả truy cập trực tiếp download. Nhật ký DRAFT/RETURNED chỉ SV chủ hồ sơ và A xem; GV/DN xem khi SUBMITTED/APPROVED. Danh sách và số lượng phải dùng cùng điều kiện hiển thị này.
+Với ảnh tham chiếu, có thể dùng cùng luồng multipart một part cho thống nhất. RAW complete tạo dataset VERIFYING và QC job tự động, không trả lời “phân tích thành công”. Nếu chưa rõ object đã complete do mất phản hồi, GET upload để reconcile trước khi gửi lại; không tạo dataset thứ hai.
 
-## 8. Tiêu chí, đánh giá và công bố
+Ảnh chỉ READY sau kiểm tra loại thật, kích thước/pixel và hash trong giới hạn 10 MiB; chưa READY không được gắn reference hay tải. Khi worker verify RAW thấy hash trùng cùng session, dataset mới thành DUPLICATE, GET dataset trả canonicalDatasetId; client chuyển sang bản canonical. Không thể hứa trả dataset cũ ngay tại complete khi server chưa tính hash. Các endpoint select/check/analyze resolve canonical, rồi vẫn áp dụng revision/profile và scope; input giống nhau không sinh phân tích trùng.
 
-| Method | Path | Quyền | Ghi chú |
+## 5. Check data và Analyze data
+
+| Method | Path | Quyền | Hành vi |
 | --- | --- | --- | --- |
-| GET/POST | `/evaluation-templates` | A | Lọc nguồn, mã, trạng thái; POST tạo DRAFT |
-| GET/PATCH | `/evaluation-templates/{id}` | A | PATCH DRAFT bao gồm danh sách tiêu chí có ID ổn định |
-| POST | `/evaluation-templates/{id}/publish` | A | Tổng tiêu chí 100%, bất biến sau đó |
-| GET/PUT | `/periods/{id}/evaluation-policies` | A; L,C đọc bản gắn với mình | PUT đủ hai nguồn trước OPEN, tổng 100% |
-| GET | `/internships/{id}/evaluation-form` | L,C được giao | Trả đúng template/sourceWeight cho người gọi |
-| GET/PUT | `/internships/{id}/my-evaluation` | L,C được giao | Đọc/soạn revision của mình, không đọc nguồn còn lại |
-| POST | `/internships/{id}/my-evaluation/submit` | L,C được giao | Kiểm tra và khóa revision; tự tính điểm |
-| GET | `/internships/{id}/evaluations` | A; S,L,C sau công bố | A xem quá trình; người khác chỉ thấy revision thuộc kết quả công bố |
-| POST | `/evaluations/{id}/return` | A | Trước công bố; reason, version; tạo revision mới |
-| GET | `/internships/{id}/completion-check` | A,L được giao | Điều kiện đạt/thiếu và điểm dự kiến, không công bố cho SV |
-| POST | `/internships/{id}/review-decisions` | L được giao | outcome, comment, version; tạo quyết định bất biến, trả decisionId và snapshot |
-| POST | `/internships/{id}/results/publish` | A | version, decisionId; tính lại, so snapshot, tạo resultVersion |
-| GET | `/internships/{id}/results` | Theo hồ sơ | Lịch sử các bản đã công bố |
-| GET | `/internships/{id}/results/{resultVersion}` | Theo hồ sơ | Điểm, trọng số, điều kiện và người công bố bản đó |
-| POST | `/internships/{id}/corrections` | A | reason, sourceTypes, chỉ định evaluator hiện hành; một OPEN |
-| GET | `/internships/{id}/corrections` | A,L và evaluator được chỉ định | Lịch sử xử lý đính chính |
-| POST | `/corrections/{id}/cancel` | A | reason, version; giữ bản kết quả cũ |
+| GET | `/analysis-profiles` | P,S,A đọc PUBLISHED | Các phương pháp khả dụng cho loại phiên; không chứa bí mật |
+| POST/PATCH | `/analysis-profiles` hoặc `/{id}` | A | Tạo/sửa DRAFT, validate schema/config |
+| POST | `/analysis-profiles/{id}/publish` | A | Đóng băng phiên bản, kiểm tra registry có thuật toán tương ứng |
+| POST | `/datasets/{id}/check` | P,S upload,A | sessionRevisionId, profileId; tạo/trả QC run fingerprint |
+| GET | `/runs/{id}` | Theo scope | Kind/status/stage/progress/attempt/đầu vào/cờ stale |
+| GET | `/runs/{id}/qc-report` | Theo scope | Findings, counts, capabilities; 409 nếu chưa hoàn tất |
+| POST | `/datasets/{id}/analyze` | P,S upload,A | qcRunId, profileId, sessionRevisionId; chỉ nhóm đủ capability |
+| POST | `/runs/{id}/retry` | Theo loại job và scope hiện hành | FAILED do lỗi hạ tầng, reason; attempt mới cùng input |
+| POST | `/runs/{id}/cancel` | Theo loại job và scope hiện hành | QUEUED/RUNNING; worker dừng/commit có kiểm tra token |
+| GET | `/runs/{id}/results` | Theo scope | Chỉ run ANALYSIS SUCCEEDED, metric và provenance |
+| GET | `/runs/{id}/signal` | Theo scope | channel, axis, from, to, maxBuckets≤5000; artifact rút gọn |
+| GET | `/runs/{id}/label-timeline` | Theo scope | Interval nhãn nếu đủ điều kiện, nếu không trả unavailable reason |
 
-Khi correction OPEN, API `my-evaluation` làm việc với revision thuộc correction; review-decisions và results/publish phải nhận thêm correctionId. Chỉ evaluator được chỉ định mới sửa; kết quả cũ tiếp tục hiển thị đến khi công bố bản mới. Phiên bản đã gửi trước đó chỉ đọc. Luồng đính chính cho phép sửa điểm, xét lại và công bố cả khi đợt CLOSED; các tài nguyên khác vẫn bị khóa. Người đánh giá được chỉ định và GV hiện hành tiếp tục có quyền giới hạn cho correction, không được sửa điểm nguồn không được yêu cầu.
+Complete upload tự gọi pipeline check→analyze theo profile đúng loại phiên đã chụp tại thời điểm enqueue nếu policy tự động bật (mặc định bật). Hai nút **Check data**/**Analyze data** vẫn có để kiểm tra lại sau khi bổ sung metadata/chọn profile; fingerprint ngăn bấm lặp tạo job trùng. Mỗi loại có profile mô tả cơ bản PUBLISHED được khởi tạo sẵn để chưa có mapping vẫn tự phân tích thống kê; chưa cấu hình policy thì dùng profile cơ bản đúng loại. Không yêu cầu phải có thuật toán score mới cho dùng website.
 
-Ví dụ body soạn đánh giá:
+Bản CSV đầu tiên complete được chọn làm selectedDataset; bản thay thế được phân tích nhưng cần người có quyền bấm chọn để thay bản hiện hành. Khi chọn dataset mới hoặc sửa metadata, API đánh dấu selection kết quả trước là stale và tự enqueue QC→ANALYSIS theo chính sách hiện hành; các run cũ vẫn giữ nguyên. Một request metadata không thay trường có ảnh hưởng thì không tạo job trùng.
+
+Quyền retry/cancel QC/ANALYSIS giống quyền yêu cầu check/analyze tại thời điểm thao tác, không cấp quyền chỉ vì là createdBy. EXPORT yêu cầu quyền export trên mọi input; người tạo hoặc admin mới hủy/retry job đó và vẫn phải thỏa scope/quarantine. Trạng thái run CANCELED vô hiệu attempt token trước khi trả thành công.
+
+Request Analyze cùng dataset nhưng QC của metadata revision cũ bị 409 `STALE_QC`; không dùng report cũ cho input mới. Không có thuật toán score trong registry thì API không chấp nhận yêu cầu tạo score tùy ý.
+
+Ví dụ phần kết quả:
 
 ```json
 {
-  "version": 1,
-  "comments": "Chủ động và có tiến bộ trong xử lý dữ liệu",
-  "details": [
-    {"criterionId": "uuid-criterion-knowledge", "score": 8, "comment": "Nắm vững nền tảng"},
-    {"criterionId": "uuid-criterion-technical", "score": 9, "comment": "Thực hiện tốt nhiệm vụ"}
-  ]
+  "runId": "<uuid>",
+  "reviewStatus": "UNREVIEWED",
+  "metrics": [
+    {"code": "raw_row_count", "value": 156825, "unit": "row", "status": "AVAILABLE"},
+    {"code": "deep_focus_seconds", "value": null, "unit": "s", "status": "NOT_COMPUTABLE", "reasonCode": "LABEL_MAPPING_AND_TIMEBASE_REQUIRED"},
+    {"code": "focus_score", "value": null, "unit": null, "status": "NOT_COMPUTABLE", "reasonCode": "SCORING_METHOD_UNDEFINED"}
+  ],
+  "provenance": {"datasetVersion": 1, "metadataRevision": 1, "profileVersion": 1},
+  "limitations": ["Chưa xác định đơn vị ch1/ch2 và quy ước mã focus"]
 }
 ```
 
-Các ID trong ví dụ là ký hiệu minh họa, khi gọi API phải dùng UUID thật và đầy đủ mọi tiêu chí của template; ví dụ hai dòng không đủ cho bộ mẫu sáu tiêu chí.
+Đây là hợp đồng minh họa theo số dòng đã khảo sát, chưa phải output của một website đã triển khai.
 
-## 9. Dashboard, export, thông báo và audit
+## 6. Review, lịch sử và báo cáo
 
-| Method | Path | Quyền | Bộ lọc/kết quả |
+| Method | Path | Quyền | Hành vi |
 | --- | --- | --- | --- |
-| GET | `/analytics/overview` | * | periodId bắt buộc; majorId/companyId tùy chọn; theo scope |
-| GET | `/analytics/companies` | A,L,C | periodId, majorId; C chỉ công ty và hồ sơ được giao |
-| GET | `/analytics/skills` | A,L,C | periodId, templateId; trả số mẫu, không trộn template |
-| GET | `/analytics/trends` | A,L | periodIds, majorId; nêu rõ độ tương đương chính sách |
-| GET | `/analytics/alerts` | * | periodId, type; phân trang, rule/threshold/asOf |
-| GET | `/exports/summary` | A,L,C | periodId, majorId?, companyId?, format=csv/xlsx; đúng scope |
-| GET | `/internships/{id}/exports/result` | Theo hồ sơ | resultVersion tùy chọn, format=pdf; chỉ bản đã công bố |
-| GET | `/notifications` | * | unreadOnly, phân trang; chỉ của người gọi |
-| POST | `/notifications/{id}/read` | Người nhận | Lặp lại không lỗi, không cần version |
-| GET | `/audit-logs` | A | actorId, entityType, entityId, from, to; phân trang |
+| POST | `/runs/{id}/reviews` | S review,A | ACCEPTED/REJECTED, reason; append-only |
+| GET | `/runs/{id}/reviews` | Theo scope | Lịch sử quyết định |
+| POST | `/sessions/{id}/result-selections` | S review,A | runId, version, reason; chỉ run đúng input đã ACCEPTED |
+| GET | `/sessions/{id}/runs` | Theo scope | Lịch sử QC/phân tích và bản đang chọn |
+| GET | `/analytics/daily` | Theo scope | studyId, participantId, from, to, sessionType; chỉ run được chọn và không stale |
+| GET | `/analytics/compare` | Theo scope | metricCode, runIds/date range, methodVersion; từ chối/đánh dấu không tương thích |
+| POST | `/exports` | P,S export,A | runIds tường minh, format csv/xlsx/pdf; tạo job EXPORT, trả 202 |
+| GET | `/exports/{id}` | Người tạo còn quyền scope | Status và fileId khi hoàn tất |
+| GET | `/audit-logs` | A | actor/target/time filters, phân trang |
 
-PDF kết quả là báo cáo server tổng hợp; khác với tệp báo cáo cá nhân do SV nộp. Chưa có endpoint AI/ML, chat hoặc gửi email.
+Export chọn run chưa review chỉ khi người dùng yêu cầu preview rõ ràng; đóng dấu “Chưa xác nhận”. Báo cáo chính thức cần ACCEPTED và selection hợp lệ tại thời điểm enqueue, lưu snapshot danh sách run/review/selection; worker và download kiểm tra lại quyền. Nếu quyền bị thu hồi, không xuất/tải dù job đã hoàn tất. Report lịch sử có input cũ phải được đánh dấu lịch sử, không tự thay bằng run mới.
 
-Ví dụ phản hồi progress:
+Để xuất bản đã review trong lịch sử, request có `historical=true`; server xác minh run từng được chọn với review ACCEPTED tại mốc snapshot được yêu cầu, gắn nhãn lịch sử và trạng thái review mới nhất. `preview=true` dùng khi chưa có bằng chứng xác nhận, không gọi là báo cáo chính thức. Nếu review/selection đổi sau enqueue, tệp xuất giữ snapshot và thời điểm, phản hồi tải trả thêm cờ không còn hiện hành; archive/quarantine/quyền luôn được kiểm tra theo trạng thái hiện tại.
 
-```json
-{
-  "asOf": "2026-11-30T10:00:00+07:00",
-  "hours": {"approved": 120, "required": 320, "percent": 37.5},
-  "tasks": {"done": 6, "totalNonCanceled": 10, "percent": 60},
-  "logs": {"expectedToDate": 18, "approved": 15, "pending": 1, "missing": 2},
-  "alerts": [{"code": "OVERDUE_TASK", "count": 1}]
-}
-```
+Danh sách lỗi nghiệp vụ bổ sung: `UPLOAD_EXPIRED`, `SIZE_MISMATCH`, `CHECKSUM_MISMATCH`, `SCHEMA_MISMATCH`, `TIMEBASE_UNRESOLVED`, `STALE_QC`, `STALE_RESULT`, `PROFILE_NOT_PUBLISHED`, `METHOD_NOT_AVAILABLE`, `LEASE_LOST`, `INCOMPATIBLE_METRICS`.
 
-## 10. Mức độ hoàn thiện hợp đồng
-
-Tài liệu này là danh sách REST API và hợp đồng trọng tâm, chưa phải OpenAPI đầy đủ có schema cho mọi DTO. Trước khi code từng module cần chuyển các endpoint tương ứng thành OpenAPI, định nghĩa required/nullable/maxLength/enum và ví dụ lỗi; không suy ra endpoint mới để bỏ qua trạng thái đã thiết kế.
+Tài liệu là danh sách API và hợp đồng trọng tâm, chưa phải OpenAPI đầy đủ hoặc API đã triển khai. Khi code phải chốt DTO required/nullable/maxLength/enum, schema metadata, quyền field và bảng chuyển trạng thái tương ứng.
