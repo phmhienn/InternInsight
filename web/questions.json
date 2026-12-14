@@ -1,0 +1,262 @@
+{
+  "BASELINE": [
+    [
+      "item1",
+      "Mở tủ lạnh để lấy một thứ nhưng lại lấy thứ khác",
+      5
+    ],
+    [
+      "item2",
+      "Vào phòng định làm một việc nhưng lại làm việc khác",
+      5
+    ],
+    [
+      "item3",
+      "Mất dấu cuộc trò chuyện vì lơ đãng",
+      5
+    ],
+    [
+      "item4",
+      "Để đồ ở sai vị trí",
+      5
+    ],
+    [
+      "item5",
+      "Quên lý do vào phòng khi bị phân tán",
+      5
+    ],
+    [
+      "item6",
+      "Bắt đầu một việc rồi bị phân tán và chuyển sang việc khác",
+      5
+    ],
+    [
+      "item7",
+      "Đọc nhiều đoạn văn rồi quên nội dung",
+      5
+    ],
+    [
+      "item8",
+      "Phạm lỗi do đang làm một việc nhưng nghĩ đến việc khác",
+      5
+    ],
+    [
+      "item9",
+      "Nhầm mục tiêu hành động, chẳng hạn đổ nước vào sai cốc",
+      5
+    ],
+    [
+      "item10",
+      "Phải kiểm tra xem đã làm xong một việc chưa",
+      5
+    ],
+    [
+      "item11",
+      "Làm mất vật dụng thường dùng",
+      5
+    ],
+    [
+      "item12",
+      "Không thấy vật đang tìm dù đang nhìn thẳng vào nó",
+      5
+    ]
+  ],
+  "PRE": [
+    [
+      "sleepiness",
+      "Buồn ngủ",
+      10
+    ],
+    [
+      "fatigue",
+      "Mệt mỏi thể chất",
+      10
+    ],
+    [
+      "stress",
+      "Căng thẳng",
+      10
+    ],
+    [
+      "focus",
+      "Tập trung hiện tại",
+      10
+    ],
+    [
+      "previousSleep",
+      "Ngủ đêm trước (giờ)",
+      "hours"
+    ],
+    [
+      "nap",
+      "Ngủ trưa (phút)",
+      "minutes"
+    ],
+    [
+      "coffee",
+      "Đã uống cà phê?",
+      "yes"
+    ],
+    [
+      "alcohol",
+      "Đã uống đồ có cồn?",
+      "yes"
+    ],
+    [
+      "meds",
+      "Dùng thuốc ảnh hưởng giấc ngủ?",
+      "yes"
+    ],
+    [
+      "event",
+      "Sự kiện ảnh hưởng giấc ngủ?",
+      "yes"
+    ],
+    [
+      "bed",
+      "Giờ dự định ngủ",
+      "time"
+    ]
+  ],
+  "FOCUS": [
+    [
+      "focus",
+      "Tập trung trong bài",
+      10
+    ],
+    [
+      "now",
+      "Tập trung hiện tại",
+      10
+    ],
+    [
+      "mind",
+      "Ít nghĩ lan man",
+      10
+    ],
+    [
+      "noise",
+      "Ít bị tiếng ồn phân tán",
+      10
+    ],
+    [
+      "ease",
+      "Dễ duy trì tập trung",
+      10
+    ],
+    [
+      "trend",
+      "Diễn biến",
+      [
+        "Tăng",
+        "Ổn định",
+        "Giảm",
+        "Khác"
+      ]
+    ],
+    [
+      "audio",
+      "Có nghe âm thanh?",
+      "yes"
+    ],
+    [
+      "help",
+      "Hiệu quả âm thanh",
+      10
+    ]
+  ],
+  "SLEEP": [
+    [
+      "onset",
+      "Thời gian vào giấc",
+      [
+        "Dưới 20 phút",
+        "20 đến dưới 40 phút",
+        "40–60 phút",
+        "Trên 60 phút",
+        "Không rõ"
+      ]
+    ],
+    [
+      "problem",
+      "Gặp vấn đề khi ngủ?",
+      "yes"
+    ],
+    [
+      "awake",
+      "Tỉnh giữa đêm?",
+      "yes"
+    ],
+    [
+      "times",
+      "Số lần tỉnh nếu biết",
+      "count"
+    ],
+    [
+      "external",
+      "Bị tác động bên ngoài?",
+      "yes"
+    ],
+    [
+      "wake",
+      "Giờ thức cuối",
+      "time"
+    ],
+    [
+      "cause",
+      "Lý do thức",
+      [
+        "Tự thức",
+        "Báo thức",
+        "Môi trường",
+        "Khác"
+      ]
+    ],
+    [
+      "quality",
+      "Chất lượng ngủ",
+      10
+    ],
+    [
+      "device",
+      "Thiết bị",
+      [
+        "MENTALade",
+        "MiniScreenPro",
+        "Cả hai",
+        "Không dùng",
+        "Chưa rõ"
+      ]
+    ],
+    [
+      "agreement",
+      "Đồng ý báo cáo App?",
+      [
+        "Đồng ý",
+        "Không đồng ý",
+        "Chưa rõ",
+        "Không có báo cáo"
+      ]
+    ],
+    [
+      "issue",
+      "Thiết bị gặp sự cố?",
+      "yes"
+    ],
+    [
+      "comfort",
+      "Thoải mái khi đeo",
+      10
+    ],
+    [
+      "audio",
+      "Có nghe âm thanh?",
+      "yes"
+    ],
+    [
+      "help",
+      "Hiệu quả âm thanh",
+      10
+    ]
+  ]
+}

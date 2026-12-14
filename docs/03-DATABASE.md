@@ -116,4 +116,4 @@ Nếu một metric có status AVAILABLE thì có giá trị và đơn vị khi p
 - Audit, private file access và quyền participant/staff áp dụng cả join từ run/artifact/file trở về session. Không cấp quyền chỉ vì user từng upload file.
 - Quarantine khóa session, thu hồi lease/hủy run QUEUED/RUNNING có input thuộc phiên và mọi export đang chờ/chạy có chứa phiên; admin vẫn đọc lịch sử để xử lý. Run SUCCEEDED cũ không bị sửa nội dung nhưng không được chia sẻ/tải theo quyền participant/staff. Worker kiểm tra quarantine trước commit để không công bố kết quả sau lệnh cách ly.
 
-Thiết kế logic chưa phải migration SQL. Constraint qua nhiều bảng, JSON schema và quy tắc bất biến cần được triển khai bằng service transaction và kiểm thử CSDL; không coi UUID hoặc ERD là biện pháp kiểm soát truy cập.
+[Bản vật lý PostgreSQL](phase-2/schema.sql) và [ca kiểm tra](phase-2/check.sql) dùng để thử trên schema trống. Khi tạo migration ở Phase 3, giữ các khóa cùng phiên và áp dụng [giao dịch dịch vụ](10-PHASE-2.md) cho quyền, trạng thái, JSON và ghi đồng thời. UUID không thay thế phân quyền.

@@ -1,0 +1,43 @@
+name: pulselab3
+services:
+  db:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: pulse_owner
+      POSTGRES_DB: pulse
+      POSTGRES_PASSWORD: ${PL_OWNER:?Run python tools/docker_setup.py}
+    volumes:
+      - pulse-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "pulse_owner", "-d", "pulse"]
+      interval: 3s
+      timeout: 4s
+      retries: 20
+  init:
+    image: pulselab3-web:local
+    build: .
+    command: ["python","-m","server.bootstrap"]
+    environment:
+      DATABASE_URL: postgresql://pulse_owner:${PL_OWNER}@db/pulse
+      PL_APP: ${PL_APP:?Run python tools/docker_setup.py}
+    volumes:
+      - ./.local/docker:/srv/.local
+    depends_on:
+      db:
+        condition: service_healthy
+  web:
+    image: pulselab3-web:local
+    environment:
+      DATABASE_URL: postgresql://pulse_app:${PL_APP}@db/pulse
+    ports:
+      - "127.0.0.1:8713:8000"
+    depends_on:
+      init:
+        condition: service_completed_successfully
+    healthcheck:
+      test: ["CMD","python","-c","import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/api/v1/auth/csrf')"]
+      interval: 5s
+      timeout: 4s
+      retries: 15
+volumes:
+  pulse-data:

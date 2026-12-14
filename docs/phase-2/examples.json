@@ -1,0 +1,341 @@
+[
+  {
+    "name": "create",
+    "method": "POST",
+    "path": "/sessions",
+    "key": "new-1",
+    "actor": "NV1",
+    "body": {
+      "studyId": "a0000000-0000-4000-8000-000000000001",
+      "participantId": "a0000000-0000-4000-8000-000000000002",
+      "sessionType": "SLEEP",
+      "experimentDate": "2026-12-14",
+      "timezone": "Asia/Ho_Chi_Minh",
+      "audio": {
+        "condition": "UNKNOWN"
+      },
+      "startedAt": "2026-12-14T22:45:00+07:00",
+      "endedAt": "2026-12-15T05:52:00+07:00"
+    },
+    "status": 201,
+    "response": {
+      "id": "a0000000-0000-4000-8000-000000000003",
+      "studyId": "a0000000-0000-4000-8000-000000000001",
+      "participantId": "a0000000-0000-4000-8000-000000000002",
+      "sessionType": "SLEEP",
+      "version": 1,
+      "sessionCode": "S-01",
+      "currentRevision": {
+        "id": "a0000000-0000-4000-8000-000000000004",
+        "revisionNo": 1,
+        "experimentDate": "2026-12-14",
+        "timezone": "Asia/Ho_Chi_Minh",
+        "audio": {
+          "condition": "UNKNOWN"
+        },
+        "startedAt": "2026-12-14T22:45:00+07:00",
+        "endedAt": "2026-12-15T05:52:00+07:00",
+        "changeReason": "Tạo phiên",
+        "createdBy": "a0000000-0000-4000-8000-000000000005",
+        "createdAt": "2026-12-15T07:00:00+07:00"
+      },
+      "selectedDatasetId": null,
+      "selectedRunId": null,
+      "latestQcRunId": null,
+      "latestAnalysisRunId": null,
+      "stale": false,
+      "archived": false,
+      "quarantined": false
+    }
+  },
+  {
+    "name": "conflict",
+    "method": "POST",
+    "path": "/sessions",
+    "key": "new-1",
+    "actor": "NV1",
+    "body": {
+      "studyId": "a0000000-0000-4000-8000-000000000001",
+      "participantId": "a0000000-0000-4000-8000-000000000002",
+      "sessionType": "SLEEP",
+      "experimentDate": "2026-12-13",
+      "timezone": "Asia/Ho_Chi_Minh",
+      "audio": {
+        "condition": "UNKNOWN"
+      },
+      "startedAt": "2026-12-14T22:45:00+07:00",
+      "endedAt": "2026-12-15T05:52:00+07:00"
+    },
+    "status": 409,
+    "response": {
+      "status": 409,
+      "type": "urn:trial-data:idempotency_conflict",
+      "code": "IDEMPOTENCY_CONFLICT",
+      "title": "Khóa đã dùng với nội dung khác",
+      "traceId": "demo-IDEMPOTENCY_CONFLICT",
+      "errors": []
+    }
+  },
+  {
+    "name": "complete",
+    "method": "POST",
+    "path": "/uploads/{id}/complete",
+    "id": "a0000000-0000-4000-8000-000000000009",
+    "key": "complete-1",
+    "actor": "NV1",
+    "status": 202,
+    "response": {
+      "purpose": "RAW",
+      "fileId": "a0000000-0000-4000-8000-000000000006",
+      "datasetId": "a0000000-0000-4000-8000-000000000007",
+      "qcRunId": "a0000000-0000-4000-8000-000000000008",
+      "status": "QUEUED"
+    }
+  },
+  {
+    "name": "replay",
+    "method": "POST",
+    "path": "/uploads/{id}/complete",
+    "id": "a0000000-0000-4000-8000-000000000009",
+    "key": "complete-1",
+    "actor": "NV1",
+    "status": 202,
+    "response": {
+      "purpose": "RAW",
+      "fileId": "a0000000-0000-4000-8000-000000000006",
+      "datasetId": "a0000000-0000-4000-8000-000000000007",
+      "qcRunId": "a0000000-0000-4000-8000-000000000008",
+      "status": "QUEUED"
+    }
+  },
+  {
+    "name": "revoked",
+    "method": "POST",
+    "path": "/uploads/{id}/complete",
+    "id": "a0000000-0000-4000-8000-000000000009",
+    "key": "complete-1",
+    "actor": "NV1",
+    "status": 404,
+    "response": {
+      "status": 404,
+      "type": "urn:trial-data:not_found",
+      "code": "NOT_FOUND",
+      "title": "Không tìm thấy tài nguyên",
+      "traceId": "demo-NOT_FOUND",
+      "errors": []
+    }
+  },
+  {
+    "name": "reviewForbidden",
+    "method": "POST",
+    "path": "/runs/{id}/reviews",
+    "actor": "NV1",
+    "id": "a0000000-0000-4000-8000-000000000010",
+    "key": "review-1",
+    "body": {
+      "decision": "ACCEPTED",
+      "reason": "Đủ dữ liệu",
+      "version": 1
+    },
+    "status": 403,
+    "response": {
+      "status": 403,
+      "type": "urn:trial-data:review_forbidden",
+      "code": "REVIEW_FORBIDDEN",
+      "title": "Thiếu quyền duyệt",
+      "traceId": "demo-REVIEW_FORBIDDEN",
+      "errors": []
+    }
+  },
+  {
+    "name": "invalidTime",
+    "method": "POST",
+    "path": "/sessions",
+    "actor": "P01",
+    "key": "time-1",
+    "body": {
+      "studyId": "a0000000-0000-4000-8000-000000000001",
+      "participantId": "a0000000-0000-4000-8000-000000000002",
+      "sessionType": "SLEEP",
+      "experimentDate": "2026-12-14",
+      "timezone": "Asia/Ho_Chi_Minh",
+      "audio": {
+        "condition": "UNKNOWN"
+      },
+      "startedAt": "2026-12-14T22:45:00+07:00",
+      "endedAt": "2026-12-14T05:52:00+07:00"
+    },
+    "status": 422,
+    "response": {
+      "status": 422,
+      "type": "urn:trial-data:time_order",
+      "code": "TIME_ORDER",
+      "title": "Mốc giờ không hợp lệ",
+      "traceId": "demo-TIME_ORDER",
+      "errors": [
+        {
+          "field": "endedAt",
+          "message": "Chọn ngày tiếp theo khi đo qua đêm"
+        }
+      ]
+    }
+  },
+  {
+    "name": "qcWarn",
+    "method": "GET",
+    "path": "/runs/{id}/qc-report",
+    "id": "a0000000-0000-4000-8000-000000000008",
+    "status": 200,
+    "response": {
+      "runId": "a0000000-0000-4000-8000-000000000008",
+      "verdict": "WARN",
+      "counts": {
+        "rows": 4,
+        "duplicateAdjacent": 2
+      },
+      "findings": [
+        {
+          "code": "TIME_DUPLICATES",
+          "severity": "WARN",
+          "count": 2,
+          "column": "time",
+          "rows": [
+            3,
+            5
+          ],
+          "action": "Giữ thứ tự gốc và xác nhận cơ sở thời gian."
+        }
+      ],
+      "capabilities": {
+        "rowStatistics": true,
+        "clockSpan": true,
+        "stageDurations": false,
+        "domainScore": false
+      },
+      "clockAssumptions": [
+        "Hai ngày liên tiếp đã xác nhận"
+      ]
+    }
+  },
+  {
+    "name": "qcBlocked",
+    "method": "GET",
+    "path": "/runs/{id}/qc-report",
+    "id": "a0000000-0000-4000-8000-000000000012",
+    "status": 200,
+    "response": {
+      "runId": "a0000000-0000-4000-8000-000000000012",
+      "verdict": "BLOCKED",
+      "counts": {
+        "structureErrors": 1
+      },
+      "findings": [
+        {
+          "code": "MISSING_COLUMN",
+          "severity": "BLOCKED",
+          "count": 1,
+          "column": "ch2",
+          "rows": [
+            1
+          ],
+          "action": "Nộp bản thay thế có cột ch2."
+        }
+      ],
+      "capabilities": {
+        "rowStatistics": false,
+        "clockSpan": false,
+        "stageDurations": false,
+        "domainScore": false
+      },
+      "clockAssumptions": []
+    }
+  },
+  {
+    "name": "staleQc",
+    "method": "POST",
+    "path": "/datasets/{id}/analyze",
+    "id": "a0000000-0000-4000-8000-000000000007",
+    "key": "analyze-1",
+    "actor": "P01",
+    "body": {
+      "sessionRevisionId": "a0000000-0000-4000-8000-000000000013",
+      "profileId": "a0000000-0000-4000-8000-000000000014",
+      "qcRunId": "a0000000-0000-4000-8000-000000000008"
+    },
+    "status": 409,
+    "response": {
+      "status": 409,
+      "type": "urn:trial-data:stale_qc",
+      "code": "STALE_QC",
+      "title": "Cần kiểm tra lại hồ sơ mới",
+      "traceId": "demo-STALE_QC",
+      "errors": []
+    }
+  },
+  {
+    "name": "partialResults",
+    "method": "GET",
+    "path": "/runs/{id}/results",
+    "id": "a0000000-0000-4000-8000-000000000010",
+    "status": 200,
+    "response": {
+      "runId": "a0000000-0000-4000-8000-000000000010",
+      "reviewStatus": "UNREVIEWED",
+      "metrics": [
+        {
+          "code": "raw_row_count",
+          "value": 4,
+          "unit": "row",
+          "status": "AVAILABLE"
+        },
+        {
+          "code": "ch1_rms",
+          "value": 3,
+          "unit": null,
+          "status": "AVAILABLE"
+        },
+        {
+          "code": "sleep_score",
+          "value": null,
+          "unit": null,
+          "status": "NOT_COMPUTABLE",
+          "reasonCode": "SCORING_METHOD_UNDEFINED"
+        }
+      ],
+      "provenance": {
+        "datasetVersion": 1,
+        "metadataRevision": 1,
+        "profileVersion": 1
+      },
+      "limitations": [
+        "Chưa có quy tắc chấm điểm."
+      ]
+    }
+  },
+  {
+    "name": "preview",
+    "method": "POST",
+    "path": "/exports",
+    "actor": "P01",
+    "key": "preview-1",
+    "body": {
+      "runIds": [
+        "a0000000-0000-4000-8000-000000000010"
+      ],
+      "format": "xlsx",
+      "preview": true,
+      "historical": false
+    },
+    "status": 202,
+    "response": {
+      "runId": "a0000000-0000-4000-8000-000000000015",
+      "exportId": "a0000000-0000-4000-8000-000000000016",
+      "fileId": null,
+      "status": "QUEUED",
+      "preview": true,
+      "historical": false,
+      "snapshotAt": "2026-12-15T07:06:00+07:00",
+      "stale": false
+    }
+  }
+]

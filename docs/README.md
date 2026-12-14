@@ -4,17 +4,29 @@ Bản thiết kế 0.3 ngày 03/12/2026 cho website phục vụ thử nghiệm F
 
 Hệ thống hỗ trợ cả tự upload và upload thay. Chưa có script/công thức phân tích đầu vào; quy trình QC và thống kê mô tả được thiết kế trước, các chỉ số chuyên biệt chỉ bật khi có phương pháp xác nhận. Tên sản phẩm chưa chốt.
 
-## Bộ tài liệu hiện hành
+## Kế hoạch triển khai và nghiệm thu
+
+Kế hoạch ngày 14/12/2026 dự kiến 12 tuần cho nhóm 2 người. Tuần 8 là mốc dùng thử luồng nộp dữ liệu, kiểm tra và phân tích mô tả. Tuần 12 là mốc bàn giao dự kiến sau kiểm thử và nghiệm thu.
+
+| Tài liệu | Cách dùng |
+| --- | --- |
+| [07 · Kế hoạch thực hiện](07-IMPLEMENTATION-PLAN.md) | Chia việc theo 7 Phase, xem mốc trình diễn và điều kiện hoàn thành |
+| [08 · Thiết kế bắt buộc](08-DESIGN-CHECKLIST.md) | Rà soát 10 hạng mục và 11 nhóm màn hình trước khi lập trình |
+| [09 · Kế hoạch kiểm thử](09-TEST-PLAN.md) | Chuẩn bị dữ liệu, thực hiện 40 ca thử và ghi nhận kết quả theo từng Phase |
+| [10 · Thiết kế Phase 2](10-PHASE-2.md) | [Thử giao diện](../prototype/index.html), xem OpenAPI, SQL, quyền, luồng xử lý và [biên bản KT-03, KT-04](phase-2/verification.md) |
+| [11 · Đối chiếu UTT và khảo sát](11-UTT-SURVEYS.md) | Kết quả từ 187 đêm, quy tắc ghép phiếu, đối chiếu SART và phần cần bổ sung cho các Phase sau |
+
+## Bộ tài liệu thiết kế
 
 | Tài liệu | Nội dung |
 | --- | --- |
 | [Khảo sát dữ liệu mẫu](00-SAMPLE-DATA.md) | Bằng chứng từ hai CSV và bốn ảnh, các điểm chưa xác định |
 | [Yêu cầu và quy trình](01-SRS.md) | Phân quyền, ngày thử nghiệm, upload, trạng thái, nghiệm thu |
 | [Use case và trạng thái](02-USE-CASES.md) | Tác nhân, luồng chính/ngoại lệ và điều kiện chuyển trạng thái |
-| [Quy trình kiểm tra và phân tích](06-ANALYSIS.md) | QC, thời gian, nhãn, chỉ số, khả năng tái lập |
 | [ERD và dữ liệu](03-DATABASE.md) | Người tham gia, phiên đo, tệp, job, kết quả có phiên bản |
 | [Kiến trúc và giao diện](04-ARCHITECTURE.md) | Upload tiếp tục, worker nền, lưu trữ, các màn hình |
 | [REST API](05-REST-API.md) | Endpoint và hợp đồng cho toàn bộ quy trình |
+| [Quy trình kiểm tra và phân tích](06-ANALYSIS.md) | QC, thời gian, nhãn, chỉ số, khả năng tái lập |
 
 ## Quy trình một ngày
 
@@ -54,17 +66,10 @@ Một ngày có nhiều phiên; một phiên ngủ có thể qua nửa đêm. `e
 | Ai được thấy kết quả người tham gia | Mặc định người tham gia xem của mình, nhân viên chỉ người được giao |
 | Quy mô, thời hạn lưu và tiêu chí đạt chuyên môn | Cần đơn vị thử nghiệm xác nhận trước vận hành |
 
-## Thứ tự triển khai
-
-1. Tài khoản, người tham gia, phân công, phiên theo ngày và upload có tiếp tục.
-2. QC nền, lưu tệp gốc, kết quả mô tả và biểu đồ phục vụ kiểm tra.
-3. Chốt tài liệu thiết bị, mapping nhãn và thuật toán; bổ sung kết quả Focus/Sleep đủ điều kiện.
-4. Review, so sánh nhiều ngày, xuất báo cáo và kiểm thử trên bộ dữ liệu chuẩn được xác nhận.
-
 ## Quy ước dùng chung
 
 - `participant` là người được đo; `user` là người thao tác; `uploader` lấy từ tài khoản đăng nhập.
 - Một ngày có nhiều session; một dataset là một bản CSV bất biến của một session.
 - Một run gắn chính xác dataset, metadata revision và profile version, không tự chuyển sang input mới.
 - Preview là kết quả xem trước; kết quả dùng trong báo cáo chính thức cần review ACCEPTED và được chọn cho phiên.
-- Toàn bộ tài liệu trong thư mục này cùng mô tả một hệ thống. ERD là mô hình logic, API là hợp đồng thiết kế; chưa có migration/OpenAPI đầy đủ hay website vận hành.
+- Phase 2 đã có bản mẫu chạy cục bộ, DDL kiểm chứng ERD và OpenAPI. Migration triển khai, dịch vụ API và xử lý dữ liệu thật thuộc các Phase sau.

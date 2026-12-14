@@ -164,4 +164,4 @@ Export chọn run chưa review chỉ khi người dùng yêu cầu preview rõ r
 
 Danh sách lỗi nghiệp vụ bổ sung: `UPLOAD_EXPIRED`, `SIZE_MISMATCH`, `CHECKSUM_MISMATCH`, `SCHEMA_MISMATCH`, `TIMEBASE_UNRESOLVED`, `STALE_QC`, `STALE_RESULT`, `PROFILE_NOT_PUBLISHED`, `METHOD_NOT_AVAILABLE`, `LEASE_LOST`, `INCOMPATIBLE_METRICS`.
 
-Tài liệu là danh sách API và hợp đồng trọng tâm, chưa phải OpenAPI đầy đủ hoặc API đã triển khai. Khi code phải chốt DTO required/nullable/maxLength/enum, schema metadata, quyền field và bảng chuyển trạng thái tương ứng.
+Đối chiếu [OpenAPI 3.1](phase-2/openapi.yaml), [ví dụ yêu cầu và phản hồi](phase-2/examples.json) và [quy tắc chuyển trạng thái](10-PHASE-2.md). Đây là hợp đồng thiết kế. Khi triển khai cần kiểm thử quyền và chuyển trạng thái trên dịch vụ thật.

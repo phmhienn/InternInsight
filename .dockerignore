@@ -1,0 +1,10 @@
+**
+!requirements.txt
+!server/
+!server/**
+server/**/__pycache__
+!web/
+!web/*.json
+!web/*.jsx
+!web/*.html
+!web/*.css

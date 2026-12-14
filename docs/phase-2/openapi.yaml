@@ -1,0 +1,2258 @@
+openapi: "3.1.0"
+info:
+  title: "Dữ liệu thử nghiệm Focus và Sleep"
+  version: "0.2.0"
+  description: "Thiết kế Phase 2. Phạm vi theo người được đo. A quản trị, P tự nộp, S theo phân công hiện hành. Tham chiếu 05-REST-API.md và 10-PHASE-2.md. Gửi lại cùng khóa và nội dung nhận lại cùng tài nguyên sau khi kiểm tra quyền."
+servers: [{"url":"/api/v1"}]
+security: [{"session":[]}]
+paths:
+  /auth/login:
+    post:
+      operationId: "postAuthLogin"
+      tags: ["auth"]
+      summary: "username/password; tạo server session cookie, không trả password_hash"
+      x-access: "Công khai"
+      security: []
+      parameters: [{"$ref":"#/components/parameters/Csrf"}]
+      requestBody: {"required":true,"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Login"}}}}
+      responses:
+        "200":
+          description: "Thành công"
+          content: {"application/json":{"schema":{"$ref":"#/components/schemas/Me"}}}
+          headers: {"Set-Cookie":{"description":"session, HttpOnly, Secure, SameSite=Lax","schema":{"type":"string"}}}
+        "400": {"$ref":"#/components/responses/Error400"}
+        "401": {"$ref":"#/components/responses/Error401"}
+        "403": {"$ref":"#/components/responses/Error403"}
+        "404": {"$ref":"#/components/responses/Error404"}
+        "409": {"$ref":"#/components/responses/Error409"}
+        "422": {"$ref":"#/components/responses/Error422"}
+        "429": {"$ref":"#/components/responses/Error429"}
+        "503": {"$ref":"#/components/responses/Error503"}
+  /auth/csrf:
+    get:
+      operationId: "getAuthCsrf"
+      tags: ["auth"]
+      summary: "CSRF token cho hành động thay đổi"
+      x-access: "Cùng origin"
+      security: []
+      responses:
+        "200": {"description":"Thành công","content":{"application/json":{"schema":{"$ref":"#/components/schemas/Csrf"}}}}
+        "400": {"$ref":"#/components/responses/Error400"}
+        "401": {"$ref":"#/components/responses/Error401"}
+        "403": {"$ref":"#/components/responses/Error403"}
+        "404": {"$ref":"#/components/responses/Error404"}
+        "409": {"$ref":"#/components/responses/Error409"}
+        "422": {"$ref":"#/components/responses/Error422"}
+        "429": {"$ref":"#/components/responses/Error429"}
+        "503": {"$ref":"#/components/responses/Error503"}
+  /auth/logout:
+    post:
+      operationId: "postAuthLogout"
+      tags: ["auth"]
+      summary: "Thu hồi phiên cookie"
+      x-access: "Đã đăng nhập"
+      parameters: [{"$ref":"#/components/parameters/Csrf"}]
+      responses:
+        "204": {"description":"Thành công, không có nội dung"}
+        "400": {"$ref":"#/components/responses/Error400"}
+        "401": {"$ref":"#/components/responses/Error401"}
+        "403": {"$ref":"#/components/responses/Error403"}
+        "404": {"$ref":"#/components/responses/Error404"}
+        "409": {"$ref":"#/components/responses/Error409"}
+        "422": {"$ref":"#/components/responses/Error422"}
+        "429": {"$ref":"#/components/responses/Error429"}
+        "503": {"$ref":"#/components/responses/Error503"}
+  /me:
+    get:
+      operationId: "getMe"
+      tags: ["me"]
+      summary: "Role, linkedParticipant và quyền hiện hành"
+      x-access: "Tất cả"
+      responses:
+        "200": {"description":"Thành công","content":{"application/json":{"schema":{"$ref":"#/components/schemas/Me"}}}}
+        "400": {"$ref":"#/components/responses/Error400"}
+        "401": {"$ref":"#/components/responses/Error401"}
+        "403": {"$ref":"#/components/responses/Error403"}
+        "404": {"$ref":"#/components/responses/Error404"}
+        "409": {"$ref":"#/components/responses/Error409"}
+        "422": {"$ref":"#/components/responses/Error422"}
+        "429": {"$ref":"#/components/responses/Error429"}
+        "503": {"$ref":"#/components/responses/Error503"}
+  /me/change-password:
+    post:
+      operationId: "postMeChangePassword"
+      tags: ["me"]
+      summary: "currentPassword/newPassword, thu hồi phiên cũ"
+      x-access: "Tất cả"
+      parameters: [{"$ref":"#/components/parameters/Csrf"}]
+      requestBody: {"required":true,"content":{"application/json":{"schema":{"$ref":"#/components/schemas/ChangePassword"}}}}
+      responses:
+        "204": {"description":"Thành công, không có nội dung"}
+        "400": {"$ref":"#/components/responses/Error400"}
+        "401": {"$ref":"#/components/responses/Error401"}
+        "403": {"$ref":"#/components/responses/Error403"}
+        "404": {"$ref":"#/components/responses/Error404"}
+        "409": {"$ref":"#/components/responses/Error409"}
+        "422": {"$ref":"#/components/responses/Error422"}
+        "429": {"$ref":"#/components/responses/Error429"}
+        "503": {"$ref":"#/components/responses/Error503"}
+  /users:
+    get:
+      operationId: "getUsers"
+      tags: ["users"]
+      summary: "Cấp tài khoản, lọc role/active"
+      x-access: "A"
+      parameters:
+        - {"$ref":"#/components/parameters/Page"}
+        - {"$ref":"#/components/parameters/Size"}
+        - {"name":"role","in":"query","required":false,"schema":{"type":"string","enum":["ADMIN","STAFF","PARTICIPANT"]}}
+        - {"name":"active","in":"query","required":false,"schema":{"type":"boolean"}}
+      responses:
+        "200": {"description":"Thành công","content":{"application/json":{"schema":{"$ref":"#/components/schemas/UserPage"}}}}
+        "400": {"$ref":"#/components/responses/Error400"}
+        "401": {"$ref":"#/components/responses/Error401"}
+        "403": {"$ref":"#/components/responses/Error403"}
+        "404": {"$ref":"#/components/responses/Error404"}
+        "409": {"$ref":"#/components/responses/Error409"}
+        "422": {"$ref":"#/components/responses/Error422"}
+        "429": {"$ref":"#/components/responses/Error429"}
+        "503": {"$ref":"#/components/responses/Error503"}
+    post:
+      operationId: "postUsers"
+      tags: ["users"]
+      summary: "Cấp tài khoản, lọc role/active"
+      x-access: "A"
+      parameters: [{"$ref":"#/components/parameters/Csrf"},{"$ref":"#/components/parameters/Key"}]
+      requestBody: {"required":true,"content":{"application/json":{"schema":{"$ref":"#/components/schemas/UserNew"}}}}
+      responses:
+        "201": {"description":"Đã tạo","content":{"application/json":{"schema":{"$ref":"#/components/schemas/User"}}}}
+        "400": {"$ref":"#/components/responses/Error400"}
+        "401": {"$ref":"#/components/responses/Error401"}
+        "403": {"$ref":"#/components/responses/Error403"}
+        "404": {"$ref":"#/components/responses/Error404"}
+        "409": {"$ref":"#/components/responses/Error409"}
+        "422": {"$ref":"#/components/responses/Error422"}
+        "429": {"$ref":"#/components/responses/Error429"}
+        "503": {"$ref":"#/components/responses/Error503"}
+  /users/{id}:
+    parameters: [{"$ref":"#/components/parameters/Id"}]
+    patch:
+      operationId: "patchUsersId"
+      tags: ["users"]
+      summary: "Hồ sơ/active, version; khóa thu hồi phiên"
+      x-access: "A"
+      parameters: [{"$ref":"#/components/parameters/Csrf"},{"$ref":"#/components/parameters/Key"}]
+      requestBody: {"required":true,"content":{"application/json":{"schema":{"$ref":"#/components/schemas/UserPatch"}}}}
+      responses:
+        "200": {"description":"Thành công","content":{"application/json":{"schema":{"$ref":"#/components/schemas/User"}}}}
+        "400": {"$ref":"#/components/responses/Error400"}
+        "401": {"$ref":"#/components/responses/Error401"}
+        "403": {"$ref":"#/components/responses/Error403"}
+        "404": {"$ref":"#/components/responses/Error404"}
+        "409": {"$ref":"#/components/responses/Error409"}
+        "422": {"$ref":"#/components/responses/Error422"}
+        "429": {"$ref":"#/components/responses/Error429"}
+        "503": {"$ref":"#/components/responses/Error503"}
+  /users/{id}/reset-password:
+    parameters: [{"$ref":"#/components/parameters/Id"}]
+    post:
+      operationId: "postUsersIdResetPassword"
+      tags: ["users"]
+      summary: "Mật khẩu tạm buộc đổi, audit"
+      x-access: "A"
+      parameters: [{"$ref":"#/components/parameters/Csrf"},{"$ref":"#/components/parameters/Key"}]
+      requestBody: {"required":true,"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Reset"}}}}
+      responses:
+        "204": {"description":"Thành công, không có nội dung"}
+        "400": {"$ref":"#/components/responses/Error400"}
+        "401": {"$ref":"#/components/responses/Error401"}
+        "403": {"$ref":"#/components/responses/Error403"}
+        "404": {"$ref":"#/components/responses/Error404"}
+        "409": {"$ref":"#/components/responses/Error409"}
+        "422": {"$ref":"#/components/responses/Error422"}
+        "429": {"$ref":"#/components/responses/Error429"}
+        "503": {"$ref":"#/components/responses/Error503"}
+  /participants:
+    get:
+      operationId: "getParticipants"
+      tags: ["participants"]
+      summary: "participantCode, linkedUserId tùy chọn"
+      x-access: "P,S,A trong phạm vi"
+      parameters:
+        - {"$ref":"#/components/parameters/Page"}
+        - {"$ref":"#/components/parameters/Size"}
+        - {"name":"studyId","in":"query","required":false,"schema":{"type":"string","format":"uuid"}}
+      responses:
+        "200": {"description":"Thành công","content":{"application/json":{"schema":{"$ref":"#/components/schemas/ParticipantPage"}}}}
+        "400": {"$ref":"#/components/responses/Error400"}
+        "401": {"$ref":"#/components/responses/Error401"}
+        "403": {"$ref":"#/components/responses/Error403"}
+        "404": {"$ref":"#/components/responses/Error404"}
+        "409": {"$ref":"#/components/responses/Error409"}
+        "422": {"$ref":"#/components/responses/Error422"}
+        "429": {"$ref":"#/components/responses/Error429"}
+        "503": {"$ref":"#/components/responses/Error503"}
+    post:
+      operationId: "postParticipants"
+      tags: ["participants"]
+      summary: "participantCode, linkedUserId tùy chọn"
+      x-access: "A"
+      parameters: [{"$ref":"#/components/parameters/Csrf"},{"$ref":"#/components/parameters/Key"}]
+      requestBody: {"required":true,"content":{"application/json":{"schema":{"$ref":"#/components/schemas/ParticipantNew"}}}}
+      responses:
+        "201": {"description":"Đã tạo","content":{"application/json":{"schema":{"$ref":"#/components/schemas/Participant"}}}}
+        "400": {"$ref":"#/components/responses/Error400"}
+        "401": {"$ref":"#/components/responses/Error401"}
+        "403": {"$ref":"#/components/responses/Error403"}
+        "404": {"$ref":"#/components/responses/Error404"}
+        "409": {"$ref":"#/components/responses/Error409"}
+        "422": {"$ref":"#/components/responses/Error422"}
+        "429": {"$ref":"#/components/responses/Error429"}
+        "503": {"$ref":"#/components/responses/Error503"}
+  /participants/{id}:
+    parameters: [{"$ref":"#/components/parameters/Id"}]
+    get:
+      operationId: "getParticipantsId"
+      tags: ["participants"]
+      summary: "Không công khai định danh cá nhân"
+      x-access: "P,S,A trong phạm vi"
+      responses:
+        "200": {"description":"Thành công","content":{"application/json":{"schema":{"$ref":"#/components/schemas/Participant"}}}}
+        "400": {"$ref":"#/components/responses/Error400"}
+        "401": {"$ref":"#/components/responses/Error401"}
+        "403": {"$ref":"#/components/responses/Error403"}
+        "404": {"$ref":"#/components/responses/Error404"}
+        "409": {"$ref":"#/components/responses/Error409"}
+        "422": {"$ref":"#/components/responses/Error422"}
+        "429": {"$ref":"#/components/responses/Error429"}
+        "503": {"$ref":"#/components/responses/Error503"}
+    patch:
+      operationId: "patchParticipantsId"
+      tags: ["participants"]
+      summary: "Không công khai định danh cá nhân"
+      x-access: "A"
+      parameters: [{"$ref":"#/components/parameters/Csrf"},{"$ref":"#/components/parameters/Key"}]
+      requestBody: {"required":true,"content":{"application/json":{"schema":{"$ref":"#/components/schemas/ParticipantPatch"}}}}
+      responses:
+        "200": {"description":"Thành công","content":{"application/json":{"schema":{"$ref":"#/components/schemas/Participant"}}}}
+        "400": {"$ref":"#/components/responses/Error400"}
+        "401": {"$ref":"#/components/responses/Error401"}
+        "403": {"$ref":"#/components/responses/Error403"}
+        "404": {"$ref":"#/components/responses/Error404"}
+        "409": {"$ref":"#/components/responses/Error409"}
+        "422": {"$ref":"#/components/responses/Error422"}
+        "429": {"$ref":"#/components/responses/Error429"}
+        "503": {"$ref":"#/components/responses/Error503"}
+  /studies:
+    get:
+      operationId: "getStudies"
+      tags: ["studies"]
+      summary: "Nghiên cứu/đợt; defaultTimezone"
+      x-access: "P,S,A trong phạm vi"
+      parameters: [{"$ref":"#/components/parameters/Page"},{"$ref":"#/components/parameters/Size"}]
+      responses:
+        "200": {"description":"Thành công","content":{"application/json":{"schema":{"$ref":"#/components/schemas/StudyPage"}}}}
+        "400": {"$ref":"#/components/responses/Error400"}
+        "401": {"$ref":"#/components/responses/Error401"}
+        "403": {"$ref":"#/components/responses/Error403"}
+        "404": {"$ref":"#/components/responses/Error404"}
+        "409": {"$ref":"#/components/responses/Error409"}
+        "422": {"$ref":"#/components/responses/Error422"}
+        "429": {"$ref":"#/components/responses/Error429"}
+        "503": {"$ref":"#/components/responses/Error503"}
+    post:
+      operationId: "postStudies"
+      tags: ["studies"]
+      summary: "Nghiên cứu/đợt; defaultTimezone"
+      x-access: "A"
+      parameters: [{"$ref":"#/components/parameters/Csrf"},{"$ref":"#/components/parameters/Key"}]
+      requestBody: {"required":true,"content":{"application/json":{"schema":{"$ref":"#/components/schemas/StudyNew"}}}}
+      responses:
+        "201": {"description":"Đã tạo","content":{"application/json":{"schema":{"$ref":"#/components/schemas/Study"}}}}
+        "400": {"$ref":"#/components/responses/Error400"}
+        "401": {"$ref":"#/components/responses/Error401"}
+        "403": {"$ref":"#/components/responses/Error403"}
+        "404": {"$ref":"#/components/responses/Error404"}
+        "409": {"$ref":"#/components/responses/Error409"}
+        "422": {"$ref":"#/components/responses/Error422"}
+        "429": {"$ref":"#/components/responses/Error429"}
+        "503": {"$ref":"#/components/responses/Error503"}
+  /studies/{id}:
+    parameters: [{"$ref":"#/components/parameters/Id"}]
+    patch:
+      operationId: "patchStudiesId"
+      tags: ["studies"]
+      summary: "Tên, trạng thái, múi giờ mặc định"
+      x-access: "A"
+      parameters: [{"$ref":"#/components/parameters/Csrf"},{"$ref":"#/components/parameters/Key"}]
+      requestBody: {"required":true,"content":{"application/json":{"schema":{"$ref":"#/components/schemas/StudyPatch"}}}}
+      responses:
+        "200": {"description":"Thành công","content":{"application/json":{"schema":{"$ref":"#/components/schemas/Study"}}}}
+        "400": {"$ref":"#/components/responses/Error400"}
+        "401": {"$ref":"#/components/responses/Error401"}
+        "403": {"$ref":"#/components/responses/Error403"}
+        "404": {"$ref":"#/components/responses/Error404"}
+        "409": {"$ref":"#/components/responses/Error409"}
+        "422": {"$ref":"#/components/responses/Error422"}
+        "429": {"$ref":"#/components/responses/Error429"}
+        "503": {"$ref":"#/components/responses/Error503"}
+  /studies/{id}/start:
+    parameters: [{"$ref":"#/components/parameters/Id"}]
+    post:
+      operationId: "postStudiesIdStart"
+      tags: ["studies"]
+      summary: "DRAFT → RUNNING; có profile cơ bản và cấu hình hợp lệ"
+      x-access: "A"
+      parameters: [{"$ref":"#/components/parameters/Csrf"},{"$ref":"#/components/parameters/Key"}]
+      requestBody: {"required":true,"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Version"}}}}
+      responses:
+        "200": {"description":"Thành công","content":{"application/json":{"schema":{"$ref":"#/components/schemas/Study"}}}}
+        "400": {"$ref":"#/components/responses/Error400"}
+        "401": {"$ref":"#/components/responses/Error401"}
+        "403": {"$ref":"#/components/responses/Error403"}
+        "404": {"$ref":"#/components/responses/Error404"}
+        "409": {"$ref":"#/components/responses/Error409"}
+        "422": {"$ref":"#/components/responses/Error422"}
+        "429": {"$ref":"#/components/responses/Error429"}
+        "503": {"$ref":"#/components/responses/Error503"}
+  /studies/{id}/close:
+    parameters: [{"$ref":"#/components/parameters/Id"}]
+    post:
+      operationId: "postStudiesIdClose"
+      tags: ["studies"]
+      summary: "RUNNING → CLOSED; ngừng nhận dữ liệu mới, không xóa job/lịch sử"
+      x-access: "A"
+      parameters: [{"$ref":"#/components/parameters/Csrf"},{"$ref":"#/components/parameters/Key"}]
+      requestBody: {"required":true,"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Version"}}}}
+      responses:
+        "200": {"description":"Thành công","content":{"application/json":{"schema":{"$ref":"#/components/schemas/Study"}}}}
+        "400": {"$ref":"#/components/responses/Error400"}
+        "401": {"$ref":"#/components/responses/Error401"}
+        "403": {"$ref":"#/components/responses/Error403"}
+        "404": {"$ref":"#/components/responses/Error404"}
+        "409": {"$ref":"#/components/responses/Error409"}
+        "422": {"$ref":"#/components/responses/Error422"}
+        "429": {"$ref":"#/components/responses/Error429"}
+        "503": {"$ref":"#/components/responses/Error503"}
+  /studies/{id}/reopen:
+    parameters: [{"$ref":"#/components/parameters/Id"}]
+    post:
+      operationId: "postStudiesIdReopen"
+      tags: ["studies"]
+      summary: "CLOSED → RUNNING, reason và version"
+      x-access: "A"
+      parameters: [{"$ref":"#/components/parameters/Csrf"},{"$ref":"#/components/parameters/Key"}]
+      requestBody: {"required":true,"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Decision"}}}}
+      responses:
+        "200": {"description":"Thành công","content":{"application/json":{"schema":{"$ref":"#/components/schemas/Study"}}}}
+        "400": {"$ref":"#/components/responses/Error400"}
+        "401": {"$ref":"#/components/responses/Error401"}
+        "403": {"$ref":"#/components/responses/Error403"}
+        "404": {"$ref":"#/components/responses/Error404"}
+        "409": {"$ref":"#/components/responses/Error409"}
+        "422": {"$ref":"#/components/responses/Error422"}
+        "429": {"$ref":"#/components/responses/Error429"}
+        "503": {"$ref":"#/components/responses/Error503"}
+  /studies/{id}/analysis-policies:
+    parameters: [{"$ref":"#/components/parameters/Id"}]
+    get:
+      operationId: "getStudiesIdAnalysisPolicies"
+      tags: ["studies"]
+      summary: "Default profile PUBLISHED và autoAnalyze riêng cho FOCUS/SLEEP"
+      x-access: "A"
+      responses:
+        "200": {"description":"Thành công","content":{"application/json":{"schema":{"$ref":"#/components/schemas/Policies"}}}}
+        "400": {"$ref":"#/components/responses/Error400"}
+        "401": {"$ref":"#/components/responses/Error401"}
+        "403": {"$ref":"#/components/responses/Error403"}
+        "404": {"$ref":"#/components/responses/Error404"}
+        "409": {"$ref":"#/components/responses/Error409"}
+        "422": {"$ref":"#/components/responses/Error422"}
+        "429": {"$ref":"#/components/responses/Error429"}
+        "503": {"$ref":"#/components/responses/Error503"}
+    put:
+      operationId: "putStudiesIdAnalysisPolicies"
+      tags: ["studies"]
+      summary: "Default profile PUBLISHED và autoAnalyze riêng cho FOCUS/SLEEP"
+      x-access: "A"
+      parameters: [{"$ref":"#/components/parameters/Csrf"},{"$ref":"#/components/parameters/Key"}]
+      requestBody: {"required":true,"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Policies"}}}}
+      responses:
+        "200": {"description":"Thành công","content":{"application/json":{"schema":{"$ref":"#/components/schemas/Policies"}}}}
+        "400": {"$ref":"#/components/responses/Error400"}
+        "401": {"$ref":"#/components/responses/Error401"}
+        "403": {"$ref":"#/components/responses/Error403"}
+        "404": {"$ref":"#/components/responses/Error404"}
+        "409": {"$ref":"#/components/responses/Error409"}
+        "422": {"$ref":"#/components/responses/Error422"}
+        "429": {"$ref":"#/components/responses/Error429"}
+        "503": {"$ref":"#/components/responses/Error503"}
+  /studies/{id}/participants:
+    parameters: [{"$ref":"#/components/parameters/Id"}]
+    get:
+      operationId: "getStudiesIdParticipants"
+      tags: ["studies"]
+      summary: "Gắn participant vào nghiên cứu"
+      x-access: "S,A trong phạm vi"
+      parameters: [{"$ref":"#/components/parameters/Page"},{"$ref":"#/components/parameters/Size"}]
+      responses:
+        "200": {"description":"Thành công","content":{"application/json":{"schema":{"$ref":"#/components/schemas/EnrollmentPage"}}}}
+        "400": {"$ref":"#/components/responses/Error400"}
+        "401": {"$ref":"#/components/responses/Error401"}
+        "403": {"$ref":"#/components/responses/Error403"}
+        "404": {"$ref":"#/components/responses/Error404"}
+        "409": {"$ref":"#/components/responses/Error409"}
+        "422": {"$ref":"#/components/responses/Error422"}
+        "429": {"$ref":"#/components/responses/Error429"}
+        "503": {"$ref":"#/components/responses/Error503"}
+    post:
+      operationId: "postStudiesIdParticipants"
+      tags: ["studies"]
+      summary: "Gắn participant vào nghiên cứu"
+      x-access: "A"
+      parameters: [{"$ref":"#/components/parameters/Csrf"},{"$ref":"#/components/parameters/Key"}]
+      requestBody: {"required":true,"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Enroll"}}}}
+      responses:
+        "201": {"description":"Đã tạo","content":{"application/json":{"schema":{"$ref":"#/components/schemas/Enrollment"}}}}
+        "400": {"$ref":"#/components/responses/Error400"}
+        "401": {"$ref":"#/components/responses/Error401"}
+        "403": {"$ref":"#/components/responses/Error403"}
+        "404": {"$ref":"#/components/responses/Error404"}
+        "409": {"$ref":"#/components/responses/Error409"}
+        "422": {"$ref":"#/components/responses/Error422"}
+        "429": {"$ref":"#/components/responses/Error429"}
+        "503": {"$ref":"#/components/responses/Error503"}
+  /enrollments/{id}/assignments:
+    parameters: [{"$ref":"#/components/parameters/Id"}]
+    post:
+      operationId: "postEnrollmentsIdAssignments"
+      tags: ["enrollments"]
+      summary: "staffUserId, canUpload/canReview/canExport"
+      x-access: "A"
+      parameters: [{"$ref":"#/components/parameters/Csrf"},{"$ref":"#/components/parameters/Key"}]
+      requestBody: {"required":true,"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Grant"}}}}
+      responses:
+        "201": {"description":"Đã tạo","content":{"application/json":{"schema":{"$ref":"#/components/schemas/Assignment"}}}}
+        "400": {"$ref":"#/components/responses/Error400"}
+        "401": {"$ref":"#/components/responses/Error401"}
+        "403": {"$ref":"#/components/responses/Error403"}
+        "404": {"$ref":"#/components/responses/Error404"}
+        "409": {"$ref":"#/components/responses/Error409"}
+        "422": {"$ref":"#/components/responses/Error422"}
+        "429": {"$ref":"#/components/responses/Error429"}
+        "503": {"$ref":"#/components/responses/Error503"}
+  /assignments/{id}/revoke:
+    parameters: [{"$ref":"#/components/parameters/Id"}]
+    post:
+      operationId: "postAssignmentsIdRevoke"
+      tags: ["assignments"]
+      summary: "Thu hồi quyền ngay, reason"
+      x-access: "A"
+      parameters: [{"$ref":"#/components/parameters/Csrf"},{"$ref":"#/components/parameters/Key"}]
+      requestBody: {"required":true,"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Reason"}}}}
+      responses:
+        "200": {"description":"Thành công","content":{"application/json":{"schema":{"$ref":"#/components/schemas/Assignment"}}}}
+        "400": {"$ref":"#/components/responses/Error400"}
+        "401": {"$ref":"#/components/responses/Error401"}
+        "403": {"$ref":"#/components/responses/Error403"}
+        "404": {"$ref":"#/components/responses/Error404"}
+        "409": {"$ref":"#/components/responses/Error409"}
+        "422": {"$ref":"#/components/responses/Error422"}
+        "429": {"$ref":"#/components/responses/Error429"}
+        "503": {"$ref":"#/components/responses/Error503"}
+  /enrollments/{id}/schedule:
+    parameters: [{"$ref":"#/components/parameters/Id"}]
+    get:
+      operationId: "getEnrollmentsIdSchedule"
+      tags: ["enrollments"]
+      summary: "Danh sách ngày, loại, expectedCount; PUT kèm version lịch"
+      x-access: "P,S,A trong phạm vi"
+      responses:
+        "200": {"description":"Thành công","content":{"application/json":{"schema":{"$ref":"#/components/schemas/Schedule"}}}}
+        "400": {"$ref":"#/components/responses/Error400"}
+        "401": {"$ref":"#/components/responses/Error401"}
+        "403": {"$ref":"#/components/responses/Error403"}
+        "404": {"$ref":"#/components/responses/Error404"}
+        "409": {"$ref":"#/components/responses/Error409"}
+        "422": {"$ref":"#/components/responses/Error422"}
+        "429": {"$ref":"#/components/responses/Error429"}
+        "503": {"$ref":"#/components/responses/Error503"}
+    put:
+      operationId: "putEnrollmentsIdSchedule"
+      tags: ["enrollments"]
+      summary: "Danh sách ngày, loại, expectedCount; PUT kèm version lịch"
+      x-access: "A"
+      parameters: [{"$ref":"#/components/parameters/Csrf"},{"$ref":"#/components/parameters/Key"}]
+      requestBody: {"required":true,"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Schedule"}}}}
+      responses:
+        "200": {"description":"Thành công","content":{"application/json":{"schema":{"$ref":"#/components/schemas/Schedule"}}}}
+        "400": {"$ref":"#/components/responses/Error400"}
+        "401": {"$ref":"#/components/responses/Error401"}
+        "403": {"$ref":"#/components/responses/Error403"}
+        "404": {"$ref":"#/components/responses/Error404"}
+        "409": {"$ref":"#/components/responses/Error409"}
+        "422": {"$ref":"#/components/responses/Error422"}
+        "429": {"$ref":"#/components/responses/Error429"}
+        "503": {"$ref":"#/components/responses/Error503"}
+  /calendar:
+    get:
+      operationId: "getCalendar"
+      tags: ["calendar"]
+      summary: "studyId, participantId, from, to; ngày và trạng thái các phiên/lịch yêu cầu"
+      x-access: "Theo scope"
+      parameters:
+        - {"name":"studyId","in":"query","required":true,"schema":{"type":"string","format":"uuid"}}
+        - {"name":"participantId","in":"query","required":true,"schema":{"type":"string","format":"uuid"}}
+        - {"name":"from","in":"query","required":true,"schema":{"type":"string","format":"date"}}
+        - {"name":"to","in":"query","required":true,"schema":{"type":"string","format":"date"}}
+      responses:
+        "200": {"description":"Thành công","content":{"application/json":{"schema":{"$ref":"#/components/schemas/Calendar"}}}}
+        "400": {"$ref":"#/components/responses/Error400"}
+        "401": {"$ref":"#/components/responses/Error401"}
+        "403": {"$ref":"#/components/responses/Error403"}
+        "404": {"$ref":"#/components/responses/Error404"}
+        "409": {"$ref":"#/components/responses/Error409"}
+        "422": {"$ref":"#/components/responses/Error422"}
+        "429": {"$ref":"#/components/responses/Error429"}
+        "503": {"$ref":"#/components/responses/Error503"}
+      description: "Tối đa 366 ngày, gồm hai đầu mút theo ngày thử nghiệm."
+  /sessions:
+    get:
+      operationId: "getSessions"
+      tags: ["sessions"]
+      summary: "Lọc studyId/participantId/experimentDate/type; tạo phiên"
+      x-access: "P,S,A trong phạm vi"
+      parameters:
+        - {"$ref":"#/components/parameters/Page"}
+        - {"$ref":"#/components/parameters/Size"}
+        - {"name":"studyId","in":"query","required":true,"schema":{"type":"string","format":"uuid"}}
+        - {"name":"participantId","in":"query","required":true,"schema":{"type":"string","format":"uuid"}}
+        - {"name":"experimentDate","in":"query","required":false,"schema":{"type":"string","format":"date"}}
+        - {"name":"type","in":"query","required":false,"schema":{"type":"string","enum":["FOCUS","SLEEP"]}}
+      responses:
+        "200": {"description":"Thành công","content":{"application/json":{"schema":{"$ref":"#/components/schemas/SessionPage"}}}}
+        "400": {"$ref":"#/components/responses/Error400"}
+        "401": {"$ref":"#/components/responses/Error401"}
+        "403": {"$ref":"#/components/responses/Error403"}
+        "404": {"$ref":"#/components/responses/Error404"}
+        "409": {"$ref":"#/components/responses/Error409"}
+        "422": {"$ref":"#/components/responses/Error422"}
+        "429": {"$ref":"#/components/responses/Error429"}
+        "503": {"$ref":"#/components/responses/Error503"}
+    post:
+      operationId: "postSessions"
+      tags: ["sessions"]
+      summary: "Lọc studyId/participantId/experimentDate/type; tạo phiên"
+      x-access: "P,S canUpload,A"
+      parameters: [{"$ref":"#/components/parameters/Csrf"},{"$ref":"#/components/parameters/Key"}]
+      requestBody: {"required":true,"content":{"application/json":{"schema":{"$ref":"#/components/schemas/SessionNew"}}}}
+      responses:
+        "201": {"description":"Đã tạo","content":{"application/json":{"schema":{"$ref":"#/components/schemas/Session"}}}}
+        "400": {"$ref":"#/components/responses/Error400"}
+        "401": {"$ref":"#/components/responses/Error401"}
+        "403": {"$ref":"#/components/responses/Error403"}
+        "404": {"$ref":"#/components/responses/Error404"}
+        "409": {"$ref":"#/components/responses/Error409"}
+        "422": {"$ref":"#/components/responses/Error422"}
+        "429": {"$ref":"#/components/responses/Error429"}
+        "503": {"$ref":"#/components/responses/Error503"}
+  /sessions/{id}:
+    parameters: [{"$ref":"#/components/parameters/Id"}]
+    get:
+      operationId: "getSessionsId"
+      tags: ["sessions"]
+      summary: "Metadata hiện hành, dataset đang chọn, QC/run, cờ stale"
+      x-access: "Theo scope"
+      responses:
+        "200": {"description":"Thành công","content":{"application/json":{"schema":{"$ref":"#/components/schemas/Session"}}}}
+        "400": {"$ref":"#/components/responses/Error400"}
+        "401": {"$ref":"#/components/responses/Error401"}
+        "403": {"$ref":"#/components/responses/Error403"}
+        "404": {"$ref":"#/components/responses/Error404"}
+        "409": {"$ref":"#/components/responses/Error409"}
+        "422": {"$ref":"#/components/responses/Error422"}
+        "429": {"$ref":"#/components/responses/Error429"}
+        "503": {"$ref":"#/components/responses/Error503"}
+  /sessions/{id}/metadata:
+    parameters: [{"$ref":"#/components/parameters/Id"}]
+    patch:
+      operationId: "patchSessionsIdMetadata"
+      tags: ["sessions"]
+      summary: "version, fields, changeReason; tạo session_revision mới"
+      x-access: "P,S upload,A"
+      parameters: [{"$ref":"#/components/parameters/Csrf"},{"$ref":"#/components/parameters/Key"}]
+      requestBody: {"required":true,"content":{"application/json":{"schema":{"$ref":"#/components/schemas/MetadataPatch"}}}}
+      responses:
+        "200": {"description":"Thành công","content":{"application/json":{"schema":{"$ref":"#/components/schemas/Session"}}}}
+        "400": {"$ref":"#/components/responses/Error400"}
+        "401": {"$ref":"#/components/responses/Error401"}
+        "403": {"$ref":"#/components/responses/Error403"}
+        "404": {"$ref":"#/components/responses/Error404"}
+        "409": {"$ref":"#/components/responses/Error409"}
+        "422": {"$ref":"#/components/responses/Error422"}
+        "429": {"$ref":"#/components/responses/Error429"}
+        "503": {"$ref":"#/components/responses/Error503"}
+  /sessions/{id}/revisions:
+    parameters: [{"$ref":"#/components/parameters/Id"}]
+    get:
+      operationId: "getSessionsIdRevisions"
+      tags: ["sessions"]
+      summary: "Lịch sử metadata"
+      x-access: "Theo scope"
+      parameters: [{"$ref":"#/components/parameters/Page"},{"$ref":"#/components/parameters/Size"}]
+      responses:
+        "200": {"description":"Thành công","content":{"application/json":{"schema":{"$ref":"#/components/schemas/RevisionPage"}}}}
+        "400": {"$ref":"#/components/responses/Error400"}
+        "401": {"$ref":"#/components/responses/Error401"}
+        "403": {"$ref":"#/components/responses/Error403"}
+        "404": {"$ref":"#/components/responses/Error404"}
+        "409": {"$ref":"#/components/responses/Error409"}
+        "422": {"$ref":"#/components/responses/Error422"}
+        "429": {"$ref":"#/components/responses/Error429"}
+        "503": {"$ref":"#/components/responses/Error503"}
+  /sessions/{id}/archive:
+    parameters: [{"$ref":"#/components/parameters/Id"}]
+    post:
+      operationId: "postSessionsIdArchive"
+      tags: ["sessions"]
+      summary: "reason; ẩn khỏi xu hướng mặc định, không xóa dữ liệu"
+      x-access: "S có quyền upload,A"
+      parameters: [{"$ref":"#/components/parameters/Csrf"},{"$ref":"#/components/parameters/Key"}]
+      requestBody: {"required":true,"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Reason"}}}}
+      responses:
+        "200": {"description":"Thành công","content":{"application/json":{"schema":{"$ref":"#/components/schemas/Session"}}}}
+        "400": {"$ref":"#/components/responses/Error400"}
+        "401": {"$ref":"#/components/responses/Error401"}
+        "403": {"$ref":"#/components/responses/Error403"}
+        "404": {"$ref":"#/components/responses/Error404"}
+        "409": {"$ref":"#/components/responses/Error409"}
+        "422": {"$ref":"#/components/responses/Error422"}
+        "429": {"$ref":"#/components/responses/Error429"}
+        "503": {"$ref":"#/components/responses/Error503"}
+  /sessions/{id}/quarantine:
+    parameters: [{"$ref":"#/components/parameters/Id"}]
+    post:
+      operationId: "postSessionsIdQuarantine"
+      tags: ["sessions"]
+      summary: "reason, version; ẩn với participant/staff, hủy job liên quan chưa hoàn tất"
+      x-access: "A"
+      parameters: [{"$ref":"#/components/parameters/Csrf"},{"$ref":"#/components/parameters/Key"}]
+      requestBody: {"required":true,"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Decision"}}}}
+      responses:
+        "200": {"description":"Thành công","content":{"application/json":{"schema":{"$ref":"#/components/schemas/Session"}}}}
+        "400": {"$ref":"#/components/responses/Error400"}
+        "401": {"$ref":"#/components/responses/Error401"}
+        "403": {"$ref":"#/components/responses/Error403"}
+        "404": {"$ref":"#/components/responses/Error404"}
+        "409": {"$ref":"#/components/responses/Error409"}
+        "422": {"$ref":"#/components/responses/Error422"}
+        "429": {"$ref":"#/components/responses/Error429"}
+        "503": {"$ref":"#/components/responses/Error503"}
+  /sessions/{id}/datasets:
+    parameters: [{"$ref":"#/components/parameters/Id"}]
+    get:
+      operationId: "getSessionsIdDatasets"
+      tags: ["sessions"]
+      summary: "Các bản CSV, uploader, hash, trạng thái"
+      x-access: "Theo scope"
+      parameters: [{"$ref":"#/components/parameters/Page"},{"$ref":"#/components/parameters/Size"}]
+      responses:
+        "200": {"description":"Thành công","content":{"application/json":{"schema":{"$ref":"#/components/schemas/DatasetPage"}}}}
+        "400": {"$ref":"#/components/responses/Error400"}
+        "401": {"$ref":"#/components/responses/Error401"}
+        "403": {"$ref":"#/components/responses/Error403"}
+        "404": {"$ref":"#/components/responses/Error404"}
+        "409": {"$ref":"#/components/responses/Error409"}
+        "422": {"$ref":"#/components/responses/Error422"}
+        "429": {"$ref":"#/components/responses/Error429"}
+        "503": {"$ref":"#/components/responses/Error503"}
+  /sessions/{id}/select-dataset:
+    parameters: [{"$ref":"#/components/parameters/Id"}]
+    post:
+      operationId: "postSessionsIdSelectDataset"
+      tags: ["sessions"]
+      summary: "datasetId, version, reason; không đổi nội dung CSV"
+      x-access: "P,S upload,A"
+      parameters: [{"$ref":"#/components/parameters/Csrf"},{"$ref":"#/components/parameters/Key"}]
+      requestBody: {"required":true,"content":{"application/json":{"schema":{"$ref":"#/components/schemas/SelectDataset"}}}}
+      responses:
+        "200": {"description":"Thành công","content":{"application/json":{"schema":{"$ref":"#/components/schemas/Session"}}}}
+        "400": {"$ref":"#/components/responses/Error400"}
+        "401": {"$ref":"#/components/responses/Error401"}
+        "403": {"$ref":"#/components/responses/Error403"}
+        "404": {"$ref":"#/components/responses/Error404"}
+        "409": {"$ref":"#/components/responses/Error409"}
+        "422": {"$ref":"#/components/responses/Error422"}
+        "429": {"$ref":"#/components/responses/Error429"}
+        "503": {"$ref":"#/components/responses/Error503"}
+  /sessions/{id}/uploads:
+    parameters: [{"$ref":"#/components/parameters/Id"}]
+    post:
+      operationId: "postSessionsIdUploads"
+      tags: ["sessions"]
+      summary: "purpose RAW/REFERENCE, filename, byteSize, mediaType, schemaVersion, expectedSha256 tùy chọn"
+      x-access: "P,S upload,A"
+      parameters: [{"$ref":"#/components/parameters/Csrf"},{"$ref":"#/components/parameters/Key"}]
+      requestBody: {"required":true,"content":{"application/json":{"schema":{"$ref":"#/components/schemas/UploadNew"}}}}
+      responses:
+        "201": {"description":"Đã tạo","content":{"application/json":{"schema":{"$ref":"#/components/schemas/Upload"}}}}
+        "400": {"$ref":"#/components/responses/Error400"}
+        "401": {"$ref":"#/components/responses/Error401"}
+        "403": {"$ref":"#/components/responses/Error403"}
+        "404": {"$ref":"#/components/responses/Error404"}
+        "409": {"$ref":"#/components/responses/Error409"}
+        "413": {"$ref":"#/components/responses/Error413"}
+        "415": {"$ref":"#/components/responses/Error415"}
+        "422": {"$ref":"#/components/responses/Error422"}
+        "429": {"$ref":"#/components/responses/Error429"}
+        "503": {"$ref":"#/components/responses/Error503"}
+  /uploads/{id}:
+    parameters: [{"$ref":"#/components/parameters/Id"}]
+    get:
+      operationId: "getUploadsId"
+      tags: ["uploads"]
+      summary: "Status, expiresAt, partSize, danh sách part thực nhận phía storage"
+      x-access: "Theo scope và quyền upload"
+      responses:
+        "200": {"description":"Thành công","content":{"application/json":{"schema":{"$ref":"#/components/schemas/Upload"}}}}
+        "400": {"$ref":"#/components/responses/Error400"}
+        "401": {"$ref":"#/components/responses/Error401"}
+        "403": {"$ref":"#/components/responses/Error403"}
+        "404": {"$ref":"#/components/responses/Error404"}
+        "409": {"$ref":"#/components/responses/Error409"}
+        "422": {"$ref":"#/components/responses/Error422"}
+        "429": {"$ref":"#/components/responses/Error429"}
+        "503": {"$ref":"#/components/responses/Error503"}
+  /uploads/{id}/part-urls:
+    parameters: [{"$ref":"#/components/parameters/Id"}]
+    post:
+      operationId: "postUploadsIdPartUrls"
+      tags: ["uploads"]
+      summary: "partNumbers hợp lệ, trả URL có hạn cho đúng part"
+      x-access: "Theo scope và quyền upload"
+      parameters: [{"$ref":"#/components/parameters/Csrf"},{"$ref":"#/components/parameters/Key"}]
+      requestBody: {"required":true,"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Parts"}}}}
+      responses:
+        "200": {"description":"Thành công","content":{"application/json":{"schema":{"$ref":"#/components/schemas/Urls"}}}}
+        "400": {"$ref":"#/components/responses/Error400"}
+        "401": {"$ref":"#/components/responses/Error401"}
+        "403": {"$ref":"#/components/responses/Error403"}
+        "404": {"$ref":"#/components/responses/Error404"}
+        "409": {"$ref":"#/components/responses/Error409"}
+        "422": {"$ref":"#/components/responses/Error422"}
+        "429": {"$ref":"#/components/responses/Error429"}
+        "503": {"$ref":"#/components/responses/Error503"}
+  /uploads/{id}/complete:
+    parameters: [{"$ref":"#/components/parameters/Id"}]
+    post:
+      operationId: "postUploadsIdComplete"
+      tags: ["uploads"]
+      summary: "API tự đối chiếu storage; idempotent; trả datasetId/qcRunId nếu RAW"
+      x-access: "Theo scope và quyền upload"
+      parameters: [{"$ref":"#/components/parameters/Csrf"},{"$ref":"#/components/parameters/Key"}]
+      responses:
+        "202": {"description":"Đã tiếp nhận","content":{"application/json":{"schema":{"$ref":"#/components/schemas/Complete"}}}}
+        "400": {"$ref":"#/components/responses/Error400"}
+        "401": {"$ref":"#/components/responses/Error401"}
+        "403": {"$ref":"#/components/responses/Error403"}
+        "404": {"$ref":"#/components/responses/Error404"}
+        "409": {"$ref":"#/components/responses/Error409"}
+        "413": {"$ref":"#/components/responses/Error413"}
+        "415": {"$ref":"#/components/responses/Error415"}
+        "422": {"$ref":"#/components/responses/Error422"}
+        "429": {"$ref":"#/components/responses/Error429"}
+        "503": {"$ref":"#/components/responses/Error503"}
+      description: "Không cần body. Đối chiếu phần trong kho, khóa upload và trả lại cùng tài nguyên khi lặp. VERIFYING chưa có nghĩa là QC đạt."
+  /uploads/{id}/abort:
+    parameters: [{"$ref":"#/components/parameters/Id"}]
+    post:
+      operationId: "postUploadsIdAbort"
+      tags: ["uploads"]
+      summary: "Abort upload chưa complete; reason"
+      x-access: "Theo scope và quyền upload"
+      parameters: [{"$ref":"#/components/parameters/Csrf"},{"$ref":"#/components/parameters/Key"}]
+      requestBody: {"required":true,"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Reason"}}}}
+      responses:
+        "200": {"description":"Thành công","content":{"application/json":{"schema":{"$ref":"#/components/schemas/Upload"}}}}
+        "400": {"$ref":"#/components/responses/Error400"}
+        "401": {"$ref":"#/components/responses/Error401"}
+        "403": {"$ref":"#/components/responses/Error403"}
+        "404": {"$ref":"#/components/responses/Error404"}
+        "409": {"$ref":"#/components/responses/Error409"}
+        "422": {"$ref":"#/components/responses/Error422"}
+        "429": {"$ref":"#/components/responses/Error429"}
+        "503": {"$ref":"#/components/responses/Error503"}
+  /files/{id}:
+    parameters: [{"$ref":"#/components/parameters/Id"}]
+    get:
+      operationId: "getFilesId"
+      tags: ["files"]
+      summary: "Metadata, SHA khi đã verify; không lộ bucket/key nội bộ"
+      x-access: "Theo scope file/session"
+      responses:
+        "200": {"description":"Thành công","content":{"application/json":{"schema":{"$ref":"#/components/schemas/File"}}}}
+        "400": {"$ref":"#/components/responses/Error400"}
+        "401": {"$ref":"#/components/responses/Error401"}
+        "403": {"$ref":"#/components/responses/Error403"}
+        "404": {"$ref":"#/components/responses/Error404"}
+        "409": {"$ref":"#/components/responses/Error409"}
+        "422": {"$ref":"#/components/responses/Error422"}
+        "429": {"$ref":"#/components/responses/Error429"}
+        "503": {"$ref":"#/components/responses/Error503"}
+  /files/{id}/download:
+    parameters: [{"$ref":"#/components/parameters/Id"}]
+    get:
+      operationId: "getFilesIdDownload"
+      tags: ["files"]
+      summary: "Stream có quyền tại thời điểm tải, ghi audit"
+      x-access: "P,S export,A"
+      responses:
+        "200":
+          description: "Thành công"
+          content: {"application/octet-stream":{"schema":{"type":"string","format":"binary"}}}
+          headers: {"X-Report-Stale":{"schema":{"type":"boolean"}}}
+        "400": {"$ref":"#/components/responses/Error400"}
+        "401": {"$ref":"#/components/responses/Error401"}
+        "403": {"$ref":"#/components/responses/Error403"}
+        "404": {"$ref":"#/components/responses/Error404"}
+        "409": {"$ref":"#/components/responses/Error409"}
+        "422": {"$ref":"#/components/responses/Error422"}
+        "429": {"$ref":"#/components/responses/Error429"}
+        "503": {"$ref":"#/components/responses/Error503"}
+  /sessions/{id}/references:
+    parameters: [{"$ref":"#/components/parameters/Id"}]
+    post:
+      operationId: "postSessionsIdReferences"
+      tags: ["sessions"]
+      summary: "Gắn ảnh READY/ghi chú, referenceDate, số liệu ứng dụng khai báo"
+      x-access: "P,S upload,A"
+      parameters: [{"$ref":"#/components/parameters/Csrf"},{"$ref":"#/components/parameters/Key"}]
+      requestBody: {"required":true,"content":{"application/json":{"schema":{"$ref":"#/components/schemas/ReferenceNew"}}}}
+      responses:
+        "201": {"description":"Đã tạo","content":{"application/json":{"schema":{"$ref":"#/components/schemas/Reference"}}}}
+        "400": {"$ref":"#/components/responses/Error400"}
+        "401": {"$ref":"#/components/responses/Error401"}
+        "403": {"$ref":"#/components/responses/Error403"}
+        "404": {"$ref":"#/components/responses/Error404"}
+        "409": {"$ref":"#/components/responses/Error409"}
+        "413": {"$ref":"#/components/responses/Error413"}
+        "415": {"$ref":"#/components/responses/Error415"}
+        "422": {"$ref":"#/components/responses/Error422"}
+        "429": {"$ref":"#/components/responses/Error429"}
+        "503": {"$ref":"#/components/responses/Error503"}
+    get:
+      operationId: "getSessionsIdReferences"
+      tags: ["sessions"]
+      summary: "Tách khỏi metric website tạo"
+      x-access: "P,S,A trong phạm vi"
+      parameters: [{"$ref":"#/components/parameters/Page"},{"$ref":"#/components/parameters/Size"}]
+      responses:
+        "200": {"description":"Thành công","content":{"application/json":{"schema":{"$ref":"#/components/schemas/ReferencePage"}}}}
+        "400": {"$ref":"#/components/responses/Error400"}
+        "401": {"$ref":"#/components/responses/Error401"}
+        "403": {"$ref":"#/components/responses/Error403"}
+        "404": {"$ref":"#/components/responses/Error404"}
+        "409": {"$ref":"#/components/responses/Error409"}
+        "422": {"$ref":"#/components/responses/Error422"}
+        "429": {"$ref":"#/components/responses/Error429"}
+        "503": {"$ref":"#/components/responses/Error503"}
+  /analysis-profiles:
+    get:
+      operationId: "getAnalysisProfiles"
+      tags: ["analysis-profiles"]
+      summary: "Các phương pháp khả dụng cho loại phiên; không chứa bí mật"
+      x-access: "P,S,A đọc PUBLISHED"
+      parameters:
+        - {"$ref":"#/components/parameters/Page"}
+        - {"$ref":"#/components/parameters/Size"}
+        - {"name":"sessionType","in":"query","required":false,"schema":{"type":"string","enum":["FOCUS","SLEEP"]}}
+      responses:
+        "200": {"description":"Thành công","content":{"application/json":{"schema":{"$ref":"#/components/schemas/ProfilePage"}}}}
+        "400": {"$ref":"#/components/responses/Error400"}
+        "401": {"$ref":"#/components/responses/Error401"}
+        "403": {"$ref":"#/components/responses/Error403"}
+        "404": {"$ref":"#/components/responses/Error404"}
+        "409": {"$ref":"#/components/responses/Error409"}
+        "422": {"$ref":"#/components/responses/Error422"}
+        "429": {"$ref":"#/components/responses/Error429"}
+        "503": {"$ref":"#/components/responses/Error503"}
+    post:
+      operationId: "postAnalysisProfiles"
+      tags: ["analysis-profiles"]
+      summary: "Tạo/sửa DRAFT, validate schema/config"
+      x-access: "A"
+      parameters: [{"$ref":"#/components/parameters/Csrf"},{"$ref":"#/components/parameters/Key"}]
+      requestBody: {"required":true,"content":{"application/json":{"schema":{"$ref":"#/components/schemas/ProfileNew"}}}}
+      responses:
+        "201": {"description":"Đã tạo","content":{"application/json":{"schema":{"$ref":"#/components/schemas/Profile"}}}}
+        "400": {"$ref":"#/components/responses/Error400"}
+        "401": {"$ref":"#/components/responses/Error401"}
+        "403": {"$ref":"#/components/responses/Error403"}
+        "404": {"$ref":"#/components/responses/Error404"}
+        "409": {"$ref":"#/components/responses/Error409"}
+        "422": {"$ref":"#/components/responses/Error422"}
+        "429": {"$ref":"#/components/responses/Error429"}
+        "503": {"$ref":"#/components/responses/Error503"}
+  /analysis-profiles/{id}:
+    parameters: [{"$ref":"#/components/parameters/Id"}]
+    patch:
+      operationId: "patchAnalysisProfilesId"
+      tags: ["analysis-profiles"]
+      summary: "Tạo/sửa DRAFT, validate schema/config"
+      x-access: "A"
+      parameters: [{"$ref":"#/components/parameters/Csrf"},{"$ref":"#/components/parameters/Key"}]
+      requestBody: {"required":true,"content":{"application/json":{"schema":{"$ref":"#/components/schemas/ProfilePatch"}}}}
+      responses:
+        "200": {"description":"Thành công","content":{"application/json":{"schema":{"$ref":"#/components/schemas/Profile"}}}}
+        "400": {"$ref":"#/components/responses/Error400"}
+        "401": {"$ref":"#/components/responses/Error401"}
+        "403": {"$ref":"#/components/responses/Error403"}
+        "404": {"$ref":"#/components/responses/Error404"}
+        "409": {"$ref":"#/components/responses/Error409"}
+        "422": {"$ref":"#/components/responses/Error422"}
+        "429": {"$ref":"#/components/responses/Error429"}
+        "503": {"$ref":"#/components/responses/Error503"}
+  /analysis-profiles/{id}/publish:
+    parameters: [{"$ref":"#/components/parameters/Id"}]
+    post:
+      operationId: "postAnalysisProfilesIdPublish"
+      tags: ["analysis-profiles"]
+      summary: "Đóng băng phiên bản, kiểm tra registry có thuật toán tương ứng"
+      x-access: "A"
+      parameters: [{"$ref":"#/components/parameters/Csrf"},{"$ref":"#/components/parameters/Key"}]
+      requestBody: {"required":true,"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Version"}}}}
+      responses:
+        "200": {"description":"Thành công","content":{"application/json":{"schema":{"$ref":"#/components/schemas/Profile"}}}}
+        "400": {"$ref":"#/components/responses/Error400"}
+        "401": {"$ref":"#/components/responses/Error401"}
+        "403": {"$ref":"#/components/responses/Error403"}
+        "404": {"$ref":"#/components/responses/Error404"}
+        "409": {"$ref":"#/components/responses/Error409"}
+        "422": {"$ref":"#/components/responses/Error422"}
+        "429": {"$ref":"#/components/responses/Error429"}
+        "503": {"$ref":"#/components/responses/Error503"}
+  /datasets/{id}/check:
+    parameters: [{"$ref":"#/components/parameters/Id"}]
+    post:
+      operationId: "postDatasetsIdCheck"
+      tags: ["datasets"]
+      summary: "sessionRevisionId, profileId; tạo/trả QC run fingerprint"
+      x-access: "P,S upload,A"
+      parameters: [{"$ref":"#/components/parameters/Csrf"},{"$ref":"#/components/parameters/Key"}]
+      requestBody: {"required":true,"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Check"}}}}
+      responses:
+        "202": {"description":"Đã tiếp nhận","content":{"application/json":{"schema":{"$ref":"#/components/schemas/Queued"}}}}
+        "400": {"$ref":"#/components/responses/Error400"}
+        "401": {"$ref":"#/components/responses/Error401"}
+        "403": {"$ref":"#/components/responses/Error403"}
+        "404": {"$ref":"#/components/responses/Error404"}
+        "409": {"$ref":"#/components/responses/Error409"}
+        "422": {"$ref":"#/components/responses/Error422"}
+        "429": {"$ref":"#/components/responses/Error429"}
+        "503": {"$ref":"#/components/responses/Error503"}
+      description: "P chỉ khi RUNNING. S có canUpload và A được chạy lại đầu vào có sẵn khi CLOSED. Phân tích yêu cầu QC SUCCEEDED, không BLOCKED và cùng bộ đầu vào."
+  /runs/{id}:
+    parameters: [{"$ref":"#/components/parameters/Id"}]
+    get:
+      operationId: "getRunsId"
+      tags: ["runs"]
+      summary: "Kind/status/stage/progress/attempt/đầu vào/cờ stale"
+      x-access: "Theo scope"
+      responses:
+        "200": {"description":"Thành công","content":{"application/json":{"schema":{"$ref":"#/components/schemas/Run"}}}}
+        "400": {"$ref":"#/components/responses/Error400"}
+        "401": {"$ref":"#/components/responses/Error401"}
+        "403": {"$ref":"#/components/responses/Error403"}
+        "404": {"$ref":"#/components/responses/Error404"}
+        "409": {"$ref":"#/components/responses/Error409"}
+        "422": {"$ref":"#/components/responses/Error422"}
+        "429": {"$ref":"#/components/responses/Error429"}
+        "503": {"$ref":"#/components/responses/Error503"}
+  /runs/{id}/qc-report:
+    parameters: [{"$ref":"#/components/parameters/Id"}]
+    get:
+      operationId: "getRunsIdQcReport"
+      tags: ["runs"]
+      summary: "Findings, counts, capabilities; 409 nếu chưa hoàn tất"
+      x-access: "Theo scope"
+      responses:
+        "200": {"description":"Thành công","content":{"application/json":{"schema":{"$ref":"#/components/schemas/Qc"}}}}
+        "400": {"$ref":"#/components/responses/Error400"}
+        "401": {"$ref":"#/components/responses/Error401"}
+        "403": {"$ref":"#/components/responses/Error403"}
+        "404": {"$ref":"#/components/responses/Error404"}
+        "409": {"$ref":"#/components/responses/Error409"}
+        "422": {"$ref":"#/components/responses/Error422"}
+        "429": {"$ref":"#/components/responses/Error429"}
+        "503": {"$ref":"#/components/responses/Error503"}
+  /datasets/{id}/analyze:
+    parameters: [{"$ref":"#/components/parameters/Id"}]
+    post:
+      operationId: "postDatasetsIdAnalyze"
+      tags: ["datasets"]
+      summary: "qcRunId, profileId, sessionRevisionId; chỉ nhóm đủ capability"
+      x-access: "P,S upload,A"
+      parameters: [{"$ref":"#/components/parameters/Csrf"},{"$ref":"#/components/parameters/Key"}]
+      requestBody: {"required":true,"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Analyze"}}}}
+      responses:
+        "202": {"description":"Đã tiếp nhận","content":{"application/json":{"schema":{"$ref":"#/components/schemas/Queued"}}}}
+        "400": {"$ref":"#/components/responses/Error400"}
+        "401": {"$ref":"#/components/responses/Error401"}
+        "403": {"$ref":"#/components/responses/Error403"}
+        "404": {"$ref":"#/components/responses/Error404"}
+        "409": {"$ref":"#/components/responses/Error409"}
+        "422": {"$ref":"#/components/responses/Error422"}
+        "429": {"$ref":"#/components/responses/Error429"}
+        "503": {"$ref":"#/components/responses/Error503"}
+      description: "P chỉ khi RUNNING. S có canUpload và A được chạy lại đầu vào có sẵn khi CLOSED. Phân tích yêu cầu QC SUCCEEDED, không BLOCKED và cùng bộ đầu vào."
+  /runs/{id}/retry:
+    parameters: [{"$ref":"#/components/parameters/Id"}]
+    post:
+      operationId: "postRunsIdRetry"
+      tags: ["runs"]
+      summary: "FAILED do lỗi hạ tầng, reason; attempt mới cùng input"
+      x-access: "Theo loại job và scope hiện hành"
+      parameters: [{"$ref":"#/components/parameters/Csrf"},{"$ref":"#/components/parameters/Key"}]
+      requestBody: {"required":true,"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Reason"}}}}
+      responses:
+        "202": {"description":"Đã tiếp nhận","content":{"application/json":{"schema":{"$ref":"#/components/schemas/Queued"}}}}
+        "400": {"$ref":"#/components/responses/Error400"}
+        "401": {"$ref":"#/components/responses/Error401"}
+        "403": {"$ref":"#/components/responses/Error403"}
+        "404": {"$ref":"#/components/responses/Error404"}
+        "409": {"$ref":"#/components/responses/Error409"}
+        "422": {"$ref":"#/components/responses/Error422"}
+        "429": {"$ref":"#/components/responses/Error429"}
+        "503": {"$ref":"#/components/responses/Error503"}
+  /runs/{id}/cancel:
+    parameters: [{"$ref":"#/components/parameters/Id"}]
+    post:
+      operationId: "postRunsIdCancel"
+      tags: ["runs"]
+      summary: "QUEUED/RUNNING; worker dừng/commit có kiểm tra token"
+      x-access: "Theo loại job và scope hiện hành"
+      parameters: [{"$ref":"#/components/parameters/Csrf"},{"$ref":"#/components/parameters/Key"}]
+      requestBody: {"required":true,"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Reason"}}}}
+      responses:
+        "200": {"description":"Thành công","content":{"application/json":{"schema":{"$ref":"#/components/schemas/Run"}}}}
+        "400": {"$ref":"#/components/responses/Error400"}
+        "401": {"$ref":"#/components/responses/Error401"}
+        "403": {"$ref":"#/components/responses/Error403"}
+        "404": {"$ref":"#/components/responses/Error404"}
+        "409": {"$ref":"#/components/responses/Error409"}
+        "422": {"$ref":"#/components/responses/Error422"}
+        "429": {"$ref":"#/components/responses/Error429"}
+        "503": {"$ref":"#/components/responses/Error503"}
+  /runs/{id}/results:
+    parameters: [{"$ref":"#/components/parameters/Id"}]
+    get:
+      operationId: "getRunsIdResults"
+      tags: ["runs"]
+      summary: "Chỉ run ANALYSIS SUCCEEDED, metric và provenance"
+      x-access: "Theo scope"
+      responses:
+        "200": {"description":"Thành công","content":{"application/json":{"schema":{"$ref":"#/components/schemas/Results"}}}}
+        "400": {"$ref":"#/components/responses/Error400"}
+        "401": {"$ref":"#/components/responses/Error401"}
+        "403": {"$ref":"#/components/responses/Error403"}
+        "404": {"$ref":"#/components/responses/Error404"}
+        "409": {"$ref":"#/components/responses/Error409"}
+        "422": {"$ref":"#/components/responses/Error422"}
+        "429": {"$ref":"#/components/responses/Error429"}
+        "503": {"$ref":"#/components/responses/Error503"}
+  /runs/{id}/signal:
+    parameters: [{"$ref":"#/components/parameters/Id"}]
+    get:
+      operationId: "getRunsIdSignal"
+      tags: ["runs"]
+      summary: "channel, axis, from, to, maxBuckets≤5000; artifact rút gọn"
+      x-access: "Theo scope"
+      parameters:
+        - {"name":"channel","in":"query","required":true,"schema":{"type":"string","enum":["ch1","ch2"]}}
+        - {"name":"axis","in":"query","required":true,"schema":{"type":"string","enum":["sampleIndex","elapsedSeconds"]}}
+        - {"name":"from","in":"query","required":true,"schema":{"type":"number","minimum":0}}
+        - {"name":"to","in":"query","required":true,"schema":{"type":"number","minimum":0}}
+        - {"name":"maxBuckets","in":"query","required":false,"schema":{"type":"integer","minimum":1,"maximum":5000,"default":1000}}
+      responses:
+        "200": {"description":"Thành công","content":{"application/json":{"schema":{"$ref":"#/components/schemas/Signal"}}}}
+        "400": {"$ref":"#/components/responses/Error400"}
+        "401": {"$ref":"#/components/responses/Error401"}
+        "403": {"$ref":"#/components/responses/Error403"}
+        "404": {"$ref":"#/components/responses/Error404"}
+        "409": {"$ref":"#/components/responses/Error409"}
+        "422": {"$ref":"#/components/responses/Error422"}
+        "429": {"$ref":"#/components/responses/Error429"}
+        "503": {"$ref":"#/components/responses/Error503"}
+  /runs/{id}/label-timeline:
+    parameters: [{"$ref":"#/components/parameters/Id"}]
+    get:
+      operationId: "getRunsIdLabelTimeline"
+      tags: ["runs"]
+      summary: "Interval nhãn nếu đủ điều kiện, nếu không trả unavailable reason"
+      x-access: "Theo scope"
+      responses:
+        "200": {"description":"Thành công","content":{"application/json":{"schema":{"$ref":"#/components/schemas/Timeline"}}}}
+        "400": {"$ref":"#/components/responses/Error400"}
+        "401": {"$ref":"#/components/responses/Error401"}
+        "403": {"$ref":"#/components/responses/Error403"}
+        "404": {"$ref":"#/components/responses/Error404"}
+        "409": {"$ref":"#/components/responses/Error409"}
+        "422": {"$ref":"#/components/responses/Error422"}
+        "429": {"$ref":"#/components/responses/Error429"}
+        "503": {"$ref":"#/components/responses/Error503"}
+  /runs/{id}/reviews:
+    parameters: [{"$ref":"#/components/parameters/Id"}]
+    post:
+      operationId: "postRunsIdReviews"
+      tags: ["runs"]
+      summary: "ACCEPTED/REJECTED, reason; append-only"
+      x-access: "S review,A"
+      parameters: [{"$ref":"#/components/parameters/Csrf"},{"$ref":"#/components/parameters/Key"}]
+      requestBody: {"required":true,"content":{"application/json":{"schema":{"$ref":"#/components/schemas/ReviewNew"}}}}
+      responses:
+        "201": {"description":"Đã tạo","content":{"application/json":{"schema":{"$ref":"#/components/schemas/Review"}}}}
+        "400": {"$ref":"#/components/responses/Error400"}
+        "401": {"$ref":"#/components/responses/Error401"}
+        "403": {"$ref":"#/components/responses/Error403"}
+        "404": {"$ref":"#/components/responses/Error404"}
+        "409": {"$ref":"#/components/responses/Error409"}
+        "422": {"$ref":"#/components/responses/Error422"}
+        "429": {"$ref":"#/components/responses/Error429"}
+        "503": {"$ref":"#/components/responses/Error503"}
+    get:
+      operationId: "getRunsIdReviews"
+      tags: ["runs"]
+      summary: "Lịch sử quyết định"
+      x-access: "Theo scope"
+      parameters: [{"$ref":"#/components/parameters/Page"},{"$ref":"#/components/parameters/Size"}]
+      responses:
+        "200": {"description":"Thành công","content":{"application/json":{"schema":{"$ref":"#/components/schemas/ReviewPage"}}}}
+        "400": {"$ref":"#/components/responses/Error400"}
+        "401": {"$ref":"#/components/responses/Error401"}
+        "403": {"$ref":"#/components/responses/Error403"}
+        "404": {"$ref":"#/components/responses/Error404"}
+        "409": {"$ref":"#/components/responses/Error409"}
+        "422": {"$ref":"#/components/responses/Error422"}
+        "429": {"$ref":"#/components/responses/Error429"}
+        "503": {"$ref":"#/components/responses/Error503"}
+  /sessions/{id}/result-selections:
+    parameters: [{"$ref":"#/components/parameters/Id"}]
+    post:
+      operationId: "postSessionsIdResultSelections"
+      tags: ["sessions"]
+      summary: "runId, version, reason; chỉ run đúng input đã ACCEPTED"
+      x-access: "S review,A"
+      parameters: [{"$ref":"#/components/parameters/Csrf"},{"$ref":"#/components/parameters/Key"}]
+      requestBody: {"required":true,"content":{"application/json":{"schema":{"$ref":"#/components/schemas/SelectRun"}}}}
+      responses:
+        "201": {"description":"Đã tạo","content":{"application/json":{"schema":{"$ref":"#/components/schemas/Selection"}}}}
+        "400": {"$ref":"#/components/responses/Error400"}
+        "401": {"$ref":"#/components/responses/Error401"}
+        "403": {"$ref":"#/components/responses/Error403"}
+        "404": {"$ref":"#/components/responses/Error404"}
+        "409": {"$ref":"#/components/responses/Error409"}
+        "422": {"$ref":"#/components/responses/Error422"}
+        "429": {"$ref":"#/components/responses/Error429"}
+        "503": {"$ref":"#/components/responses/Error503"}
+  /sessions/{id}/runs:
+    parameters: [{"$ref":"#/components/parameters/Id"}]
+    get:
+      operationId: "getSessionsIdRuns"
+      tags: ["sessions"]
+      summary: "Lịch sử QC/phân tích và bản đang chọn"
+      x-access: "Theo scope"
+      parameters: [{"$ref":"#/components/parameters/Page"},{"$ref":"#/components/parameters/Size"}]
+      responses:
+        "200": {"description":"Thành công","content":{"application/json":{"schema":{"$ref":"#/components/schemas/RunPage"}}}}
+        "400": {"$ref":"#/components/responses/Error400"}
+        "401": {"$ref":"#/components/responses/Error401"}
+        "403": {"$ref":"#/components/responses/Error403"}
+        "404": {"$ref":"#/components/responses/Error404"}
+        "409": {"$ref":"#/components/responses/Error409"}
+        "422": {"$ref":"#/components/responses/Error422"}
+        "429": {"$ref":"#/components/responses/Error429"}
+        "503": {"$ref":"#/components/responses/Error503"}
+  /analytics/daily:
+    get:
+      operationId: "getAnalyticsDaily"
+      tags: ["analytics"]
+      summary: "studyId, participantId, from, to, sessionType; chỉ run được chọn và không stale"
+      x-access: "Theo scope"
+      parameters:
+        - {"name":"studyId","in":"query","required":true,"schema":{"type":"string","format":"uuid"}}
+        - {"name":"participantId","in":"query","required":true,"schema":{"type":"string","format":"uuid"}}
+        - {"name":"from","in":"query","required":true,"schema":{"type":"string","format":"date"}}
+        - {"name":"to","in":"query","required":true,"schema":{"type":"string","format":"date"}}
+        - {"name":"sessionType","in":"query","required":true,"schema":{"type":"string","enum":["FOCUS","SLEEP"]}}
+        - {"name":"metricCode","in":"query","required":false,"schema":{"type":"string","minLength":1,"maxLength":48}}
+        - {"name":"methodVersion","in":"query","required":false,"schema":{"type":"string","minLength":1,"maxLength":48}}
+        - {"name":"condition","in":"query","required":false,"schema":{"type":"string","enum":["SOUND","NO_SOUND","UNKNOWN"]}}
+      responses:
+        "200": {"description":"Thành công","content":{"application/json":{"schema":{"$ref":"#/components/schemas/Analytics"}}}}
+        "400": {"$ref":"#/components/responses/Error400"}
+        "401": {"$ref":"#/components/responses/Error401"}
+        "403": {"$ref":"#/components/responses/Error403"}
+        "404": {"$ref":"#/components/responses/Error404"}
+        "409": {"$ref":"#/components/responses/Error409"}
+        "422": {"$ref":"#/components/responses/Error422"}
+        "429": {"$ref":"#/components/responses/Error429"}
+        "503": {"$ref":"#/components/responses/Error503"}
+      description: "Tối đa 366 ngày, gồm hai đầu mút theo ngày thử nghiệm."
+  /analytics/compare:
+    get:
+      operationId: "getAnalyticsCompare"
+      tags: ["analytics"]
+      summary: "metricCode, runIds/date range, methodVersion; từ chối/đánh dấu không tương thích"
+      x-access: "Theo scope"
+      parameters:
+        - {"name":"studyId","in":"query","required":true,"schema":{"type":"string","format":"uuid"}}
+        - {"name":"participantId","in":"query","required":true,"schema":{"type":"string","format":"uuid"}}
+        - {"name":"sessionType","in":"query","required":true,"schema":{"type":"string","enum":["FOCUS","SLEEP"]}}
+        - {"name":"metricCode","in":"query","required":true,"schema":{"type":"string","minLength":1,"maxLength":48}}
+        - {"name":"methodVersion","in":"query","required":true,"schema":{"type":"string","minLength":1,"maxLength":48}}
+        - {"name":"runIds","in":"query","required":false,"schema":{"type":"array","items":{"type":"string","format":"uuid"},"minItems":1,"maxItems":100,"uniqueItems":true}}
+        - {"name":"from","in":"query","required":false,"schema":{"type":"string","format":"date"}}
+        - {"name":"to","in":"query","required":false,"schema":{"type":"string","format":"date"}}
+        - {"name":"condition","in":"query","required":false,"schema":{"type":"string","enum":["SOUND","NO_SOUND","UNKNOWN"]}}
+      responses:
+        "200": {"description":"Thành công","content":{"application/json":{"schema":{"$ref":"#/components/schemas/Analytics"}}}}
+        "400": {"$ref":"#/components/responses/Error400"}
+        "401": {"$ref":"#/components/responses/Error401"}
+        "403": {"$ref":"#/components/responses/Error403"}
+        "404": {"$ref":"#/components/responses/Error404"}
+        "409": {"$ref":"#/components/responses/Error409"}
+        "422": {"$ref":"#/components/responses/Error422"}
+        "429": {"$ref":"#/components/responses/Error429"}
+        "503": {"$ref":"#/components/responses/Error503"}
+      description: "Chọn riêng runIds hoặc cả from và to. Tối đa 366 ngày. Từ chối nhóm không tương thích."
+  /exports:
+    post:
+      operationId: "postExports"
+      tags: ["exports"]
+      summary: "runIds tường minh, format csv/xlsx/pdf; tạo job EXPORT, trả 202"
+      x-access: "P,S export,A"
+      parameters: [{"$ref":"#/components/parameters/Csrf"},{"$ref":"#/components/parameters/Key"}]
+      requestBody: {"required":true,"content":{"application/json":{"schema":{"$ref":"#/components/schemas/ExportNew"}}}}
+      responses:
+        "202": {"description":"Đã tiếp nhận","content":{"application/json":{"schema":{"$ref":"#/components/schemas/Export"}}}}
+        "400": {"$ref":"#/components/responses/Error400"}
+        "401": {"$ref":"#/components/responses/Error401"}
+        "403": {"$ref":"#/components/responses/Error403"}
+        "404": {"$ref":"#/components/responses/Error404"}
+        "409": {"$ref":"#/components/responses/Error409"}
+        "422": {"$ref":"#/components/responses/Error422"}
+        "429": {"$ref":"#/components/responses/Error429"}
+        "503": {"$ref":"#/components/responses/Error503"}
+  /exports/{id}:
+    parameters: [{"$ref":"#/components/parameters/Id"}]
+    get:
+      operationId: "getExportsId"
+      tags: ["exports"]
+      summary: "Status và fileId khi hoàn tất"
+      x-access: "Người tạo còn quyền xuất trên mọi đầu vào"
+      responses:
+        "200": {"description":"Thành công","content":{"application/json":{"schema":{"$ref":"#/components/schemas/Export"}}}}
+        "400": {"$ref":"#/components/responses/Error400"}
+        "401": {"$ref":"#/components/responses/Error401"}
+        "403": {"$ref":"#/components/responses/Error403"}
+        "404": {"$ref":"#/components/responses/Error404"}
+        "409": {"$ref":"#/components/responses/Error409"}
+        "422": {"$ref":"#/components/responses/Error422"}
+        "429": {"$ref":"#/components/responses/Error429"}
+        "503": {"$ref":"#/components/responses/Error503"}
+  /audit-logs:
+    get:
+      operationId: "getAuditLogs"
+      tags: ["audit-logs"]
+      summary: "actor/target/time filters, phân trang"
+      x-access: "A"
+      parameters:
+        - {"$ref":"#/components/parameters/Page"}
+        - {"$ref":"#/components/parameters/Size"}
+        - {"name":"actorId","in":"query","required":false,"schema":{"type":"string","format":"uuid"}}
+        - {"name":"targetId","in":"query","required":false,"schema":{"type":"string","format":"uuid"}}
+        - {"name":"from","in":"query","required":false,"schema":{"type":"string","format":"date-time"}}
+        - {"name":"to","in":"query","required":false,"schema":{"type":"string","format":"date-time"}}
+      responses:
+        "200": {"description":"Thành công","content":{"application/json":{"schema":{"$ref":"#/components/schemas/AuditPage"}}}}
+        "400": {"$ref":"#/components/responses/Error400"}
+        "401": {"$ref":"#/components/responses/Error401"}
+        "403": {"$ref":"#/components/responses/Error403"}
+        "404": {"$ref":"#/components/responses/Error404"}
+        "409": {"$ref":"#/components/responses/Error409"}
+        "422": {"$ref":"#/components/responses/Error422"}
+        "429": {"$ref":"#/components/responses/Error429"}
+        "503": {"$ref":"#/components/responses/Error503"}
+components:
+  securitySchemes: {"session":{"type":"apiKey","in":"cookie","name":"session"}}
+  parameters:
+    Id: {"name":"id","in":"path","required":true,"schema":{"type":"string","format":"uuid"}}
+    Csrf: {"name":"X-CSRF-Token","in":"header","required":true,"schema":{"type":"string","minLength":1,"maxLength":512}}
+    Key: {"name":"Idempotency-Key","in":"header","required":true,"schema":{"type":"string","minLength":1,"maxLength":128}}
+    Page: {"name":"page","in":"query","required":false,"schema":{"type":"integer","minimum":0,"maximum":2147483647,"default":0}}
+    Size: {"name":"size","in":"query","required":false,"schema":{"type":"integer","minimum":1,"maximum":100,"default":20}}
+  responses:
+    Error400:
+      description: "Yêu cầu sai cấu trúc"
+      content: {"application/problem+json":{"schema":{"$ref":"#/components/schemas/Problem"}}}
+    Error401:
+      description: "Chưa đăng nhập hoặc hết phiên"
+      content: {"application/problem+json":{"schema":{"$ref":"#/components/schemas/Problem"}}}
+    Error403:
+      description: "Thiếu quyền thao tác hoặc CSRF"
+      content: {"application/problem+json":{"schema":{"$ref":"#/components/schemas/Problem"}}}
+    Error404:
+      description: "Không tồn tại hoặc ngoài phạm vi"
+      content: {"application/problem+json":{"schema":{"$ref":"#/components/schemas/Problem"}}}
+    Error409:
+      description: "Xung đột phiên bản, trạng thái hoặc khóa lặp"
+      content: {"application/problem+json":{"schema":{"$ref":"#/components/schemas/Problem"}}}
+    Error413: {"description":"Tệp quá lớn","content":{"application/problem+json":{"schema":{"$ref":"#/components/schemas/Problem"}}}}
+    Error415:
+      description: "Loại tệp không hỗ trợ"
+      content: {"application/problem+json":{"schema":{"$ref":"#/components/schemas/Problem"}}}
+    Error422:
+      description: "Thiếu điều kiện nghiệp vụ"
+      content: {"application/problem+json":{"schema":{"$ref":"#/components/schemas/Problem"}}}
+    Error429:
+      description: "Vượt hạn mức"
+      content: {"application/problem+json":{"schema":{"$ref":"#/components/schemas/Problem"}}}
+    Error503:
+      description: "Dịch vụ tạm gián đoạn"
+      content: {"application/problem+json":{"schema":{"$ref":"#/components/schemas/Problem"}}}
+  schemas:
+    Reason:
+      type: "object"
+      additionalProperties: false
+      properties: {"reason":{"type":"string","minLength":1,"maxLength":500,"pattern":"\\S"}}
+      required: ["reason"]
+    Version:
+      type: "object"
+      additionalProperties: false
+      properties: {"version":{"type":"integer","minimum":1,"maximum":2147483647}}
+      required: ["version"]
+    Decision:
+      type: "object"
+      additionalProperties: false
+      properties:
+        reason: {"type":"string","minLength":1,"maxLength":500,"pattern":"\\S"}
+        version: {"type":"integer","minimum":1,"maximum":2147483647}
+      required: ["reason","version"]
+    Problem:
+      type: "object"
+      additionalProperties: false
+      properties:
+        type: {"type":"string","minLength":1,"maxLength":200}
+        title: {"type":"string","minLength":1,"maxLength":200}
+        status: {"type":"integer","minimum":400,"maximum":599}
+        code: {"type":"string","minLength":1,"maxLength":80}
+        traceId: {"type":"string","minLength":1,"maxLength":128}
+        errors:
+          type: "array"
+          items:
+            type: "object"
+            additionalProperties: false
+            properties: {"field":{"type":"string","minLength":1,"maxLength":200},"message":{"type":"string","minLength":1,"maxLength":500}}
+            required: ["field","message"]
+          minItems: 0
+          maxItems: 100
+      required: ["type","title","status","code","traceId","errors"]
+    Login:
+      type: "object"
+      additionalProperties: false
+      properties:
+        username: {"type":"string","minLength":1,"maxLength":80}
+        password: {"type":"string","minLength":1,"maxLength":256,"writeOnly":true}
+      required: ["username","password"]
+    ChangePassword:
+      type: "object"
+      additionalProperties: false
+      properties:
+        currentPassword: {"type":"string","minLength":1,"maxLength":256,"writeOnly":true}
+        newPassword: {"type":"string","minLength":1,"maxLength":256,"writeOnly":true}
+      required: ["currentPassword","newPassword"]
+    Reset:
+      type: "object"
+      additionalProperties: false
+      properties:
+        temporaryPassword: {"type":"string","minLength":1,"maxLength":256,"writeOnly":true}
+        version: {"type":"integer","minimum":1,"maximum":2147483647}
+      required: ["temporaryPassword","version"]
+    Csrf:
+      type: "object"
+      additionalProperties: false
+      properties: {"token":{"type":"string","minLength":1,"maxLength":512}}
+      required: ["token"]
+    UserNew:
+      type: "object"
+      additionalProperties: false
+      properties:
+        username: {"type":"string","minLength":1,"maxLength":80}
+        email: {"type":"string","minLength":1,"maxLength":254,"format":"email"}
+        role: {"type":"string","enum":["ADMIN","STAFF","PARTICIPANT"]}
+        temporaryPassword: {"type":"string","minLength":1,"maxLength":256,"writeOnly":true}
+      required: ["username","role","temporaryPassword"]
+    UserPatch:
+      type: "object"
+      additionalProperties: false
+      properties:
+        version: {"type":"integer","minimum":1,"maximum":2147483647}
+        active: {"type":"boolean"}
+        email: {"anyOf":[{"type":"string","minLength":1,"maxLength":254,"format":"email"},{"type":"null"}]}
+      required: ["version"]
+      minProperties: 2
+    User:
+      type: "object"
+      additionalProperties: false
+      properties:
+        id: {"type":"string","format":"uuid"}
+        version: {"type":"integer","minimum":1,"maximum":2147483647}
+        username: {"type":"string","minLength":1,"maxLength":80}
+        role: {"type":"string","enum":["ADMIN","STAFF","PARTICIPANT"]}
+        active: {"type":"boolean"}
+        mustChangePassword: {"type":"boolean"}
+      required: ["id","version","username","role","active","mustChangePassword"]
+    Me:
+      type: "object"
+      additionalProperties: false
+      properties:
+        user: {"$ref":"#/components/schemas/User"}
+        linkedParticipant: {"anyOf":[{"type":"string","format":"uuid"},{"type":"null"}]}
+        assignments: {"type":"array","items":{"$ref":"#/components/schemas/Assignment"},"minItems":0,"maxItems":10000}
+      required: ["user","linkedParticipant","assignments"]
+    ParticipantNew:
+      type: "object"
+      additionalProperties: false
+      properties:
+        participantCode: {"type":"string","minLength":1,"maxLength":48}
+        linkedUserId: {"anyOf":[{"type":"string","format":"uuid"},{"type":"null"}]}
+      required: ["participantCode"]
+    ParticipantPatch:
+      type: "object"
+      additionalProperties: false
+      properties:
+        version: {"type":"integer","minimum":1,"maximum":2147483647}
+        linkedUserId: {"anyOf":[{"type":"string","format":"uuid"},{"type":"null"}]}
+        active: {"type":"boolean"}
+      required: ["version"]
+      minProperties: 2
+    Participant:
+      type: "object"
+      additionalProperties: false
+      properties:
+        id: {"type":"string","format":"uuid"}
+        version: {"type":"integer","minimum":1,"maximum":2147483647}
+        participantCode: {"type":"string","minLength":1,"maxLength":48}
+        linkedUserId: {"anyOf":[{"type":"string","format":"uuid"},{"type":"null"}]}
+        active: {"type":"boolean"}
+      required: ["id","version","participantCode","linkedUserId","active"]
+    StudyNew:
+      type: "object"
+      additionalProperties: false
+      properties:
+        code: {"type":"string","minLength":1,"maxLength":48}
+        name: {"type":"string","minLength":1,"maxLength":180}
+        defaultTimezone: {"type":"string","minLength":1,"maxLength":64}
+        description: {"type":"string","minLength":1,"maxLength":2000}
+      required: ["code","name","defaultTimezone"]
+    StudyPatch:
+      type: "object"
+      additionalProperties: false
+      properties:
+        version: {"type":"integer","minimum":1,"maximum":2147483647}
+        name: {"type":"string","minLength":1,"maxLength":180}
+        defaultTimezone: {"type":"string","minLength":1,"maxLength":64}
+        description: {"type":"string","minLength":1,"maxLength":2000}
+      required: ["version"]
+      minProperties: 2
+    Study:
+      type: "object"
+      additionalProperties: false
+      properties:
+        id: {"type":"string","format":"uuid"}
+        version: {"type":"integer","minimum":1,"maximum":2147483647}
+        code: {"type":"string","minLength":1,"maxLength":48}
+        name: {"type":"string","minLength":1,"maxLength":180}
+        defaultTimezone: {"type":"string","minLength":1,"maxLength":64}
+        description: {"type":"string","minLength":1,"maxLength":2000}
+        status: {"type":"string","enum":["DRAFT","RUNNING","CLOSED"]}
+      required: ["id","version","code","name","defaultTimezone","status"]
+    Policies:
+      type: "object"
+      additionalProperties: false
+      properties:
+        version: {"type":"integer","minimum":1,"maximum":2147483647}
+        items:
+          type: "array"
+          items:
+            type: "object"
+            additionalProperties: false
+            properties:
+              sessionType: {"type":"string","enum":["FOCUS","SLEEP"]}
+              defaultProfileId: {"type":"string","format":"uuid"}
+              autoAnalyze: {"type":"boolean"}
+            required: ["sessionType","defaultProfileId","autoAnalyze"]
+          minItems: 2
+          maxItems: 2
+      required: ["version","items"]
+    Enroll:
+      type: "object"
+      additionalProperties: false
+      properties: {"participantId":{"type":"string","format":"uuid"}}
+      required: ["participantId"]
+    Enrollment:
+      type: "object"
+      additionalProperties: false
+      properties:
+        id: {"type":"string","format":"uuid"}
+        studyId: {"type":"string","format":"uuid"}
+        participantId: {"type":"string","format":"uuid"}
+        active: {"type":"boolean"}
+        scheduleVersion: {"type":"integer","minimum":1,"maximum":2147483647}
+      required: ["id","studyId","participantId","active","scheduleVersion"]
+    Grant:
+      type: "object"
+      additionalProperties: false
+      properties:
+        staffUserId: {"type":"string","format":"uuid"}
+        canUpload: {"type":"boolean"}
+        canReview: {"type":"boolean"}
+        canExport: {"type":"boolean"}
+      required: ["staffUserId","canUpload","canReview","canExport"]
+    Assignment:
+      type: "object"
+      additionalProperties: false
+      properties:
+        id: {"type":"string","format":"uuid"}
+        staffUserId: {"type":"string","format":"uuid"}
+        canUpload: {"type":"boolean"}
+        canReview: {"type":"boolean"}
+        canExport: {"type":"boolean"}
+        enrollmentId: {"type":"string","format":"uuid"}
+        grantedAt: {"type":"string","format":"date-time"}
+        revokedAt: {"anyOf":[{"type":"string","format":"date-time"},{"type":"null"}]}
+      required: ["id","staffUserId","canUpload","canReview","canExport","enrollmentId","grantedAt","revokedAt"]
+    Schedule:
+      type: "object"
+      additionalProperties: false
+      properties:
+        version: {"type":"integer","minimum":1,"maximum":2147483647}
+        items:
+          type: "array"
+          items:
+            type: "object"
+            additionalProperties: false
+            properties:
+              experimentDate: {"type":"string","format":"date"}
+              sessionType: {"type":"string","enum":["FOCUS","SLEEP"]}
+              expectedCount: {"type":"integer","minimum":1,"maximum":2147483647}
+            required: ["experimentDate","sessionType","expectedCount"]
+          minItems: 0
+          maxItems: 10000
+      required: ["version","items"]
+    Audio:
+      type: "object"
+      additionalProperties: false
+      properties:
+        condition: {"type":"string","enum":["SOUND","NO_SOUND","UNKNOWN"]}
+        tracks: {"type":"array","items":{"type":"string","minLength":1,"maxLength":200},"minItems":0,"maxItems":100}
+        actualPlaybackSeconds: {"anyOf":[{"type":"number","minimum":0},{"type":"null"}]}
+        expectedPlaybackSeconds: {"anyOf":[{"type":"number","minimum":0},{"type":"null"}]}
+      required: ["condition"]
+    SessionNew:
+      type: "object"
+      additionalProperties: false
+      properties:
+        studyId: {"type":"string","format":"uuid"}
+        participantId: {"type":"string","format":"uuid"}
+        sessionType: {"type":"string","enum":["FOCUS","SLEEP"]}
+        experimentDate: {"type":"string","format":"date"}
+        timezone: {"type":"string","minLength":1,"maxLength":64}
+        audio: {"$ref":"#/components/schemas/Audio"}
+        startedAt: {"anyOf":[{"type":"string","format":"date-time"},{"type":"null"}]}
+        endedAt: {"anyOf":[{"type":"string","format":"date-time"},{"type":"null"}]}
+        deviceModel: {"anyOf":[{"type":"string","minLength":1,"maxLength":100},{"type":"null"}]}
+        firmware: {"anyOf":[{"type":"string","minLength":1,"maxLength":100},{"type":"null"}]}
+        samplingRateHz: {"anyOf":[{"type":"number","exclusiveMinimum":0,"maximum":99999999.999999},{"type":"null"}]}
+      required: ["studyId","participantId","sessionType","experimentDate","timezone","audio"]
+    MetadataPatch:
+      type: "object"
+      additionalProperties: false
+      properties:
+        version: {"type":"integer","minimum":1,"maximum":2147483647}
+        fields:
+          type: "object"
+          additionalProperties: false
+          properties:
+            experimentDate: {"type":"string","format":"date"}
+            timezone: {"type":"string","minLength":1,"maxLength":64}
+            audio: {"$ref":"#/components/schemas/Audio"}
+            startedAt: {"anyOf":[{"type":"string","format":"date-time"},{"type":"null"}]}
+            endedAt: {"anyOf":[{"type":"string","format":"date-time"},{"type":"null"}]}
+            deviceModel: {"anyOf":[{"type":"string","minLength":1,"maxLength":100},{"type":"null"}]}
+            firmware: {"anyOf":[{"type":"string","minLength":1,"maxLength":100},{"type":"null"}]}
+            samplingRateHz: {"anyOf":[{"type":"number","exclusiveMinimum":0,"maximum":99999999.999999},{"type":"null"}]}
+          minProperties: 1
+        changeReason: {"type":"string","minLength":1,"maxLength":500,"pattern":"\\S"}
+      required: ["version","fields","changeReason"]
+    Revision:
+      type: "object"
+      additionalProperties: false
+      properties:
+        id: {"type":"string","format":"uuid"}
+        revisionNo: {"type":"integer","minimum":1,"maximum":2147483647}
+        experimentDate: {"type":"string","format":"date"}
+        timezone: {"type":"string","minLength":1,"maxLength":64}
+        audio: {"$ref":"#/components/schemas/Audio"}
+        startedAt: {"anyOf":[{"type":"string","format":"date-time"},{"type":"null"}]}
+        endedAt: {"anyOf":[{"type":"string","format":"date-time"},{"type":"null"}]}
+        deviceModel: {"anyOf":[{"type":"string","minLength":1,"maxLength":100},{"type":"null"}]}
+        firmware: {"anyOf":[{"type":"string","minLength":1,"maxLength":100},{"type":"null"}]}
+        samplingRateHz: {"anyOf":[{"type":"number","exclusiveMinimum":0,"maximum":99999999.999999},{"type":"null"}]}
+        changeReason: {"type":"string","minLength":1,"maxLength":500,"pattern":"\\S"}
+        createdBy: {"type":"string","format":"uuid"}
+        createdAt: {"type":"string","format":"date-time"}
+      required: ["id","revisionNo","experimentDate","timezone","audio","changeReason","createdBy","createdAt"]
+    Session:
+      type: "object"
+      additionalProperties: false
+      properties:
+        id: {"type":"string","format":"uuid"}
+        studyId: {"type":"string","format":"uuid"}
+        participantId: {"type":"string","format":"uuid"}
+        sessionType: {"type":"string","enum":["FOCUS","SLEEP"]}
+        version: {"type":"integer","minimum":1,"maximum":2147483647}
+        sessionCode: {"type":"string","minLength":1,"maxLength":48}
+        currentRevision: {"$ref":"#/components/schemas/Revision"}
+        selectedDatasetId: {"anyOf":[{"type":"string","format":"uuid"},{"type":"null"}]}
+        selectedRunId: {"anyOf":[{"type":"string","format":"uuid"},{"type":"null"}]}
+        latestQcRunId: {"anyOf":[{"type":"string","format":"uuid"},{"type":"null"}]}
+        latestAnalysisRunId: {"anyOf":[{"type":"string","format":"uuid"},{"type":"null"}]}
+        stale: {"type":"boolean"}
+        archived: {"type":"boolean"}
+        quarantined: {"type":"boolean"}
+      required:
+        - "id"
+        - "studyId"
+        - "participantId"
+        - "sessionType"
+        - "version"
+        - "sessionCode"
+        - "currentRevision"
+        - "selectedDatasetId"
+        - "selectedRunId"
+        - "latestQcRunId"
+        - "latestAnalysisRunId"
+        - "stale"
+        - "archived"
+        - "quarantined"
+    SelectDataset:
+      type: "object"
+      additionalProperties: false
+      properties:
+        version: {"type":"integer","minimum":1,"maximum":2147483647}
+        reason: {"type":"string","minLength":1,"maxLength":500,"pattern":"\\S"}
+        datasetId: {"type":"string","format":"uuid"}
+      required: ["version","reason","datasetId"]
+    SelectRun:
+      type: "object"
+      additionalProperties: false
+      properties:
+        version: {"type":"integer","minimum":1,"maximum":2147483647}
+        reason: {"type":"string","minLength":1,"maxLength":500,"pattern":"\\S"}
+        runId: {"type":"string","format":"uuid"}
+      required: ["version","reason","runId"]
+    Calendar:
+      type: "object"
+      additionalProperties: false
+      properties:
+        days:
+          type: "array"
+          items:
+            type: "object"
+            additionalProperties: false
+            properties:
+              experimentDate: {"type":"string","format":"date"}
+              sessionType: {"type":"string","enum":["FOCUS","SLEEP"]}
+              expectedCount: {"anyOf":[{"type":"integer","minimum":1,"maximum":2147483647},{"type":"null"}]}
+              sessions:
+                type: "array"
+                items:
+                  type: "object"
+                  additionalProperties: false
+                  properties:
+                    sessionId: {"type":"string","format":"uuid"}
+                    submitted: {"type":"boolean"}
+                    qc: {"anyOf":[{"type":"string","enum":["PASS","WARN","BLOCKED"]},{"type":"null"}]}
+                    processing: {"anyOf":[{"type":"string","enum":["QUEUED","RUNNING","SUCCEEDED","FAILED","CANCELED"]},{"type":"null"}]}
+                    reviewStatus: {"type":"string","enum":["UNREVIEWED","ACCEPTED","REJECTED"]}
+                    selected: {"type":"boolean"}
+                  required: ["sessionId","submitted","qc","processing","reviewStatus","selected"]
+                minItems: 0
+                maxItems: 1000
+            required: ["experimentDate","sessionType","expectedCount","sessions"]
+          minItems: 0
+          maxItems: 732
+      required: ["days"]
+    File:
+      type: "object"
+      additionalProperties: false
+      properties:
+        id: {"type":"string","format":"uuid"}
+        filename: {"type":"string","minLength":1,"maxLength":255}
+        byteSize: {"type":"integer","minimum":0,"maximum":9007199254740991}
+        mediaType: {"type":"string","minLength":1,"maxLength":128}
+        sha256: {"anyOf":[{"type":"string","pattern":"^[0-9a-f]{64}$"},{"type":"null"}]}
+        purpose: {"type":"string","enum":["RAW","REFERENCE","ARTIFACT"]}
+        storageStatus: {"type":"string","enum":["VERIFYING","READY","REJECTED"]}
+        uploadedBy: {"type":"string","format":"uuid"}
+      required: ["id","filename","byteSize","mediaType","sha256","purpose","storageStatus","uploadedBy"]
+    Dataset:
+      type: "object"
+      additionalProperties: false
+      properties:
+        id: {"type":"string","format":"uuid"}
+        sessionId: {"type":"string","format":"uuid"}
+        versionNo: {"type":"integer","minimum":1,"maximum":2147483647}
+        rawFile: {"$ref":"#/components/schemas/File"}
+        schemaVersion: {"type":"string","minLength":1,"maxLength":48}
+        verifiedSha256: {"anyOf":[{"type":"string","pattern":"^[0-9a-f]{64}$"},{"type":"null"}]}
+        canonicalDatasetId: {"anyOf":[{"type":"string","format":"uuid"},{"type":"null"}]}
+        state: {"type":"string","enum":["VERIFYING","AVAILABLE","REJECTED","DUPLICATE"]}
+      required: ["id","sessionId","versionNo","rawFile","schemaVersion","verifiedSha256","canonicalDatasetId","state"]
+    UploadNew:
+      oneOf:
+        - {"type":"object","additionalProperties":false,"properties":{"purpose":{"const":"RAW"},"filename":{"type":"string","minLength":1,"maxLength":255,"pattern":"\\.[cC][sS][vV]$"},"byteSize":{"type":"integer","minimum":1,"maximum":1073741824},"mediaType":{"type":"string","enum":["text/csv","application/octet-stream"]},"schemaVersion":{"type":"string","minLength":1,"maxLength":48},"expectedSha256":{"type":"string","pattern":"^[0-9a-f]{64}$"}},"required":["purpose","filename","byteSize","mediaType","schemaVersion"]}
+        - {"type":"object","additionalProperties":false,"properties":{"purpose":{"const":"REFERENCE"},"filename":{"type":"string","minLength":1,"maxLength":255},"byteSize":{"type":"integer","minimum":1,"maximum":10485760},"mediaType":{"type":"string","enum":["image/jpeg","image/png"]},"expectedSha256":{"type":"string","pattern":"^[0-9a-f]{64}$"}},"required":["purpose","filename","byteSize","mediaType"]}
+    Upload:
+      type: "object"
+      additionalProperties: false
+      properties:
+        id: {"type":"string","format":"uuid"}
+        sessionId: {"type":"string","format":"uuid"}
+        purpose: {"type":"string","enum":["RAW","REFERENCE"]}
+        status: {"type":"string","enum":["INITIATED","UPLOADING","COMPLETING","COMPLETED","EXPIRED","ABORTED","FAILED"]}
+        expiresAt: {"type":"string","format":"date-time"}
+        partSize: {"type":"integer","minimum":1,"maximum":2147483647}
+        parts:
+          type: "array"
+          items:
+            type: "object"
+            additionalProperties: false
+            properties:
+              partNumber: {"type":"integer","minimum":1,"maximum":10000}
+              byteSize: {"type":"integer","minimum":0,"maximum":9007199254740991}
+              etag: {"type":"string","minLength":1,"maxLength":200}
+            required: ["partNumber","byteSize","etag"]
+          minItems: 0
+          maxItems: 10000
+        fileId: {"anyOf":[{"type":"string","format":"uuid"},{"type":"null"}]}
+        datasetId: {"type":"string","format":"uuid"}
+        qcRunId: {"type":"string","format":"uuid"}
+        errorCode: {"type":"string","minLength":1,"maxLength":48}
+      required: ["id","sessionId","purpose","status","expiresAt","partSize","parts","fileId"]
+    Parts:
+      type: "object"
+      additionalProperties: false
+      properties:
+        partNumbers: {"type":"array","items":{"type":"integer","minimum":1,"maximum":10000},"minItems":1,"maxItems":2,"uniqueItems":true}
+      required: ["partNumbers"]
+    Urls:
+      type: "object"
+      additionalProperties: false
+      properties:
+        items:
+          type: "array"
+          items:
+            type: "object"
+            additionalProperties: false
+            properties:
+              partNumber: {"type":"integer","minimum":1,"maximum":10000}
+              url: {"type":"string","format":"uri"}
+              expiresAt: {"type":"string","format":"date-time"}
+            required: ["partNumber","url","expiresAt"]
+          minItems: 1
+          maxItems: 2
+      required: ["items"]
+    Complete:
+      oneOf:
+        - {"type":"object","additionalProperties":false,"properties":{"purpose":{"const":"RAW"},"fileId":{"type":"string","format":"uuid"},"datasetId":{"type":"string","format":"uuid"},"qcRunId":{"type":"string","format":"uuid"},"status":{"type":"string","enum":["QUEUED","RUNNING","SUCCEEDED","FAILED","CANCELED"]}},"required":["purpose","fileId","datasetId","qcRunId","status"]}
+        - {"type":"object","additionalProperties":false,"properties":{"purpose":{"const":"REFERENCE"},"fileId":{"type":"string","format":"uuid"},"storageStatus":{"type":"string","enum":["VERIFYING","READY"]}},"required":["purpose","fileId","storageStatus"]}
+    ReferenceNew:
+      type: "object"
+      additionalProperties: false
+      properties:
+        source: {"type":"string","enum":["APP_SCREENSHOT","MANUAL_NOTE"]}
+        fileId: {"type":"string","format":"uuid"}
+        referenceDate: {"type":"string","format":"date"}
+        metricCode: {"type":"string","minLength":1,"maxLength":48}
+        originalLabel: {"type":"string","minLength":1,"maxLength":200}
+        reportedValue: {"type":"number"}
+        reportedUnit: {"type":"string","minLength":1,"maxLength":48}
+        notes: {"type":"string","minLength":1,"maxLength":2000}
+      required: ["source"]
+      if: {"properties":{"source":{"const":"APP_SCREENSHOT"}}}
+      then: {"required":["fileId"]}
+      else: {"required":["notes"]}
+    Reference:
+      type: "object"
+      additionalProperties: false
+      properties:
+        id: {"type":"string","format":"uuid"}
+        source: {"type":"string","enum":["APP_SCREENSHOT","MANUAL_NOTE"]}
+        fileId: {"type":"string","format":"uuid"}
+        referenceDate: {"type":"string","format":"date"}
+        metricCode: {"type":"string","minLength":1,"maxLength":48}
+        originalLabel: {"type":"string","minLength":1,"maxLength":200}
+        reportedValue: {"type":"number"}
+        reportedUnit: {"type":"string","minLength":1,"maxLength":48}
+        notes: {"type":"string","minLength":1,"maxLength":2000}
+        enteredBy: {"type":"string","format":"uuid"}
+        verifiedBy: {"type":"string","format":"uuid"}
+      required: ["id","source","enteredBy"]
+      if: {"properties":{"source":{"const":"APP_SCREENSHOT"}}}
+      then: {"required":["fileId"]}
+      else: {"required":["notes"]}
+    ProfileNew:
+      type: "object"
+      additionalProperties: false
+      properties:
+        code: {"type":"string","minLength":1,"maxLength":48}
+        versionNo: {"type":"integer","minimum":1,"maximum":2147483647}
+        sessionType: {"type":"string","enum":["FOCUS","SLEEP"]}
+        schema:
+          type: "object"
+          additionalProperties: false
+          properties:
+            columns: {"type":"array","items":{"type":"string","minLength":1,"maxLength":48},"minItems":1,"maxItems":128}
+            delimiter: {"const":","}
+            encoding: {"const":"UTF-8"}
+          required: ["columns","delimiter","encoding"]
+        qcPolicy:
+          type: "object"
+          additionalProperties: false
+          properties: {"maxFindingExamples":{"type":"integer","minimum":1,"maximum":100},"allowBom":{"type":"boolean"}}
+          required: ["maxFindingExamples","allowBom"]
+        pipelineName: {"type":"string","minLength":1,"maxLength":48}
+        pipelineVersion: {"type":"string","minLength":1,"maxLength":48}
+        codeDigest: {"type":"string","pattern":"^[0-9a-f]{64}$"}
+        config:
+          type: "object"
+          additionalProperties: false
+          properties:
+            metrics: {"type":"array","items":{"type":"string","minLength":1,"maxLength":48},"minItems":1,"maxItems":128}
+            autoScore: {"type":"boolean"}
+          required: ["metrics","autoScore"]
+        labelMapping: {"anyOf":[{"type":"object","additionalProperties":{"type":"string","minLength":1,"maxLength":200}},{"type":"null"}]}
+      required: ["code","versionNo","sessionType","schema","qcPolicy","pipelineName","pipelineVersion","codeDigest","config"]
+    ProfilePatch:
+      type: "object"
+      additionalProperties: false
+      properties:
+        version: {"type":"integer","minimum":1,"maximum":2147483647}
+        fields:
+          type: "object"
+          additionalProperties: false
+          properties:
+            code: {"type":"string","minLength":1,"maxLength":48}
+            versionNo: {"type":"integer","minimum":1,"maximum":2147483647}
+            sessionType: {"type":"string","enum":["FOCUS","SLEEP"]}
+            schema:
+              type: "object"
+              additionalProperties: false
+              properties:
+                columns: {"type":"array","items":{"type":"string","minLength":1,"maxLength":48},"minItems":1,"maxItems":128}
+                delimiter: {"const":","}
+                encoding: {"const":"UTF-8"}
+              required: ["columns","delimiter","encoding"]
+            qcPolicy:
+              type: "object"
+              additionalProperties: false
+              properties: {"maxFindingExamples":{"type":"integer","minimum":1,"maximum":100},"allowBom":{"type":"boolean"}}
+              required: ["maxFindingExamples","allowBom"]
+            pipelineName: {"type":"string","minLength":1,"maxLength":48}
+            pipelineVersion: {"type":"string","minLength":1,"maxLength":48}
+            codeDigest: {"type":"string","pattern":"^[0-9a-f]{64}$"}
+            config:
+              type: "object"
+              additionalProperties: false
+              properties:
+                metrics: {"type":"array","items":{"type":"string","minLength":1,"maxLength":48},"minItems":1,"maxItems":128}
+                autoScore: {"type":"boolean"}
+              required: ["metrics","autoScore"]
+            labelMapping: {"anyOf":[{"type":"object","additionalProperties":{"type":"string","minLength":1,"maxLength":200}},{"type":"null"}]}
+          minProperties: 1
+      required: ["version","fields"]
+    Profile:
+      type: "object"
+      additionalProperties: false
+      properties:
+        id: {"type":"string","format":"uuid"}
+        version: {"type":"integer","minimum":1,"maximum":2147483647}
+        code: {"type":"string","minLength":1,"maxLength":48}
+        versionNo: {"type":"integer","minimum":1,"maximum":2147483647}
+        sessionType: {"type":"string","enum":["FOCUS","SLEEP"]}
+        schema:
+          type: "object"
+          additionalProperties: false
+          properties:
+            columns: {"type":"array","items":{"type":"string","minLength":1,"maxLength":48},"minItems":1,"maxItems":128}
+            delimiter: {"const":","}
+            encoding: {"const":"UTF-8"}
+          required: ["columns","delimiter","encoding"]
+        qcPolicy:
+          type: "object"
+          additionalProperties: false
+          properties: {"maxFindingExamples":{"type":"integer","minimum":1,"maximum":100},"allowBom":{"type":"boolean"}}
+          required: ["maxFindingExamples","allowBom"]
+        pipelineName: {"type":"string","minLength":1,"maxLength":48}
+        pipelineVersion: {"type":"string","minLength":1,"maxLength":48}
+        codeDigest: {"type":"string","pattern":"^[0-9a-f]{64}$"}
+        config:
+          type: "object"
+          additionalProperties: false
+          properties:
+            metrics: {"type":"array","items":{"type":"string","minLength":1,"maxLength":48},"minItems":1,"maxItems":128}
+            autoScore: {"type":"boolean"}
+          required: ["metrics","autoScore"]
+        labelMapping: {"anyOf":[{"type":"object","additionalProperties":{"type":"string","minLength":1,"maxLength":200}},{"type":"null"}]}
+        state: {"type":"string","enum":["DRAFT","PUBLISHED"]}
+      required:
+        - "id"
+        - "version"
+        - "code"
+        - "versionNo"
+        - "sessionType"
+        - "schema"
+        - "qcPolicy"
+        - "pipelineName"
+        - "pipelineVersion"
+        - "codeDigest"
+        - "config"
+        - "state"
+    Check:
+      type: "object"
+      additionalProperties: false
+      properties: {"sessionRevisionId":{"type":"string","format":"uuid"},"profileId":{"type":"string","format":"uuid"}}
+      required: ["sessionRevisionId","profileId"]
+    Analyze:
+      type: "object"
+      additionalProperties: false
+      properties:
+        sessionRevisionId: {"type":"string","format":"uuid"}
+        profileId: {"type":"string","format":"uuid"}
+        qcRunId: {"type":"string","format":"uuid"}
+      required: ["sessionRevisionId","profileId","qcRunId"]
+    Queued:
+      type: "object"
+      additionalProperties: false
+      properties:
+        runId: {"type":"string","format":"uuid"}
+        status: {"type":"string","enum":["QUEUED","RUNNING","SUCCEEDED","FAILED","CANCELED"]}
+      required: ["runId","status"]
+    Run:
+      type: "object"
+      additionalProperties: false
+      properties:
+        runId: {"type":"string","format":"uuid"}
+        status: {"type":"string","enum":["QUEUED","RUNNING","SUCCEEDED","FAILED","CANCELED"]}
+        kind: {"type":"string","enum":["QC","ANALYSIS","EXPORT"]}
+        stage: {"type":"string","minLength":1,"maxLength":48}
+        progress: {"type":"integer","minimum":0,"maximum":100}
+        attempt: {"type":"integer","minimum":0,"maximum":2147483647}
+        stale: {"type":"boolean"}
+        datasetId: {"anyOf":[{"type":"string","format":"uuid"},{"type":"null"}]}
+        profileId: {"anyOf":[{"type":"string","format":"uuid"},{"type":"null"}]}
+        sessionRevisionId: {"anyOf":[{"type":"string","format":"uuid"},{"type":"null"}]}
+        errorCode: {"anyOf":[{"type":"string","minLength":1,"maxLength":80},{"type":"null"}]}
+      required: ["runId","status","kind","stage","progress","attempt","stale","datasetId","profileId","sessionRevisionId","errorCode"]
+    Qc:
+      type: "object"
+      additionalProperties: false
+      properties:
+        runId: {"type":"string","format":"uuid"}
+        verdict: {"type":"string","enum":["PASS","WARN","BLOCKED"]}
+        counts: {"type":"object","additionalProperties":{"type":"integer","minimum":0,"maximum":9007199254740991}}
+        findings:
+          type: "array"
+          items:
+            type: "object"
+            additionalProperties: false
+            properties:
+              code: {"type":"string","minLength":1,"maxLength":80}
+              severity: {"type":"string","enum":["INFO","WARN","BLOCKED"]}
+              count: {"type":"integer","minimum":0,"maximum":9007199254740991}
+              column: {"type":"string","minLength":1,"maxLength":48}
+              rows: {"type":"array","items":{"type":"integer","minimum":1,"maximum":2147483647},"minItems":0,"maxItems":100}
+              action: {"type":"string","minLength":1,"maxLength":500}
+            required: ["code","severity","count","action"]
+          minItems: 0
+          maxItems: 100
+        capabilities:
+          type: "object"
+          additionalProperties: false
+          properties:
+            rowStatistics: {"type":"boolean"}
+            clockSpan: {"type":"boolean"}
+            stageDurations: {"type":"boolean"}
+            domainScore: {"type":"boolean"}
+          required: ["rowStatistics","clockSpan","stageDurations","domainScore"]
+        clockAssumptions: {"type":"array","items":{"type":"string","minLength":1,"maxLength":300},"minItems":0,"maxItems":100}
+      required: ["runId","verdict","counts","findings","capabilities","clockAssumptions"]
+    Metric:
+      oneOf:
+        - {"type":"object","additionalProperties":false,"properties":{"code":{"type":"string","minLength":1,"maxLength":80},"unit":{"anyOf":[{"type":"string","minLength":1,"maxLength":48},{"type":"null"}]},"nUsed":{"type":"integer","minimum":0,"maximum":9007199254740991},"nExcluded":{"type":"integer","minimum":0,"maximum":9007199254740991},"status":{"const":"AVAILABLE"},"value":{"type":["number","object","array"]}},"required":["code","unit","status","value"]}
+        - {"type":"object","additionalProperties":false,"properties":{"code":{"type":"string","minLength":1,"maxLength":80},"unit":{"anyOf":[{"type":"string","minLength":1,"maxLength":48},{"type":"null"}]},"nUsed":{"type":"integer","minimum":0,"maximum":9007199254740991},"nExcluded":{"type":"integer","minimum":0,"maximum":9007199254740991},"status":{"type":"string","enum":["NOT_COMPUTABLE","NOT_APPLICABLE"]},"value":{"type":"null"},"reasonCode":{"type":"string","minLength":1,"maxLength":80}},"required":["code","unit","status","value","reasonCode"]}
+    Results:
+      type: "object"
+      additionalProperties: false
+      properties:
+        runId: {"type":"string","format":"uuid"}
+        reviewStatus: {"type":"string","enum":["UNREVIEWED","ACCEPTED","REJECTED"]}
+        metrics: {"type":"array","items":{"$ref":"#/components/schemas/Metric"},"minItems":0,"maxItems":1000}
+        provenance:
+          type: "object"
+          additionalProperties: false
+          properties:
+            datasetVersion: {"type":"integer","minimum":1,"maximum":2147483647}
+            metadataRevision: {"type":"integer","minimum":1,"maximum":2147483647}
+            profileVersion: {"type":"integer","minimum":1,"maximum":2147483647}
+          required: ["datasetVersion","metadataRevision","profileVersion"]
+        limitations: {"type":"array","items":{"type":"string","minLength":1,"maxLength":500},"minItems":0,"maxItems":100}
+      required: ["runId","reviewStatus","metrics","provenance","limitations"]
+    Signal:
+      type: "object"
+      additionalProperties: false
+      properties:
+        runId: {"type":"string","format":"uuid"}
+        axis: {"type":"string","enum":["sampleIndex","elapsedSeconds"]}
+        channel: {"type":"string","enum":["ch1","ch2"]}
+        unit: {"anyOf":[{"type":"string","minLength":1,"maxLength":48},{"type":"null"}]}
+        sampleCount: {"type":"integer","minimum":0}
+        downsampling: {"const":"MIN_MAX_MEAN"}
+        buckets:
+          type: "array"
+          items:
+            type: "object"
+            additionalProperties: false
+            properties: {"from":{"type":"number"},"to":{"type":"number"},"min":{"type":"number"},"max":{"type":"number"},"mean":{"type":"number"}}
+            required: ["from","to","min","max","mean"]
+          minItems: 0
+          maxItems: 5000
+      required: ["runId","axis","channel","unit","buckets","sampleCount","downsampling"]
+    Timeline:
+      type: "object"
+      additionalProperties: false
+      properties:
+        runId: {"type":"string","format":"uuid"}
+        available: {"type":"boolean"}
+        reasonCode: {"anyOf":[{"type":"string","minLength":1,"maxLength":80},{"type":"null"}]}
+        intervals:
+          type: "array"
+          items:
+            type: "object"
+            additionalProperties: false
+            properties: {"from":{"type":"number"},"to":{"type":"number"},"label":{"type":"string","minLength":1,"maxLength":200}}
+            required: ["from","to","label"]
+          minItems: 0
+          maxItems: 5000
+      required: ["runId","available","reasonCode","intervals"]
+    ReviewNew:
+      type: "object"
+      additionalProperties: false
+      properties:
+        version: {"type":"integer","minimum":1,"maximum":2147483647}
+        reason: {"type":"string","minLength":1,"maxLength":500,"pattern":"\\S"}
+        decision: {"type":"string","enum":["ACCEPTED","REJECTED"]}
+      required: ["version","reason","decision"]
+    Review:
+      type: "object"
+      additionalProperties: false
+      properties:
+        id: {"type":"string","format":"uuid"}
+        reason: {"type":"string","minLength":1,"maxLength":500,"pattern":"\\S"}
+        decision: {"type":"string","enum":["ACCEPTED","REJECTED"]}
+        runId: {"type":"string","format":"uuid"}
+        reviewerId: {"type":"string","format":"uuid"}
+        createdAt: {"type":"string","format":"date-time"}
+        sessionVersion: {"type":"integer","minimum":1,"maximum":2147483647}
+      required: ["id","reason","decision","runId","reviewerId","createdAt","sessionVersion"]
+    Selection:
+      type: "object"
+      additionalProperties: false
+      properties:
+        id: {"type":"string","format":"uuid"}
+        reason: {"type":"string","minLength":1,"maxLength":500,"pattern":"\\S"}
+        runId: {"type":"string","format":"uuid"}
+        sessionId: {"type":"string","format":"uuid"}
+        selectedBy: {"type":"string","format":"uuid"}
+        createdAt: {"type":"string","format":"date-time"}
+        sessionVersion: {"type":"integer","minimum":1,"maximum":2147483647}
+      required: ["id","reason","runId","sessionId","selectedBy","createdAt","sessionVersion"]
+    Analytics:
+      type: "object"
+      additionalProperties: false
+      properties:
+        items:
+          type: "array"
+          items:
+            type: "object"
+            additionalProperties: false
+            properties:
+              experimentDate: {"type":"string","format":"date"}
+              sessionType: {"type":"string","enum":["FOCUS","SLEEP"]}
+              sessionCount: {"type":"integer","minimum":0,"maximum":2147483647}
+              methodVersion: {"type":"string","minLength":1,"maxLength":48}
+              metric: {"$ref":"#/components/schemas/Metric"}
+              coverage: {"anyOf":[{"type":"number","minimum":0,"maximum":1},{"type":"null"}]}
+              overlap: {"type":"boolean"}
+            required: ["experimentDate","sessionType","sessionCount","methodVersion","metric","coverage","overlap"]
+          minItems: 0
+          maxItems: 10000
+        missingDays: {"type":"array","items":{"type":"string","format":"date"},"minItems":0,"maxItems":366}
+      required: ["items","missingDays"]
+    ExportNew:
+      type: "object"
+      additionalProperties: false
+      properties:
+        runIds: {"type":"array","items":{"type":"string","format":"uuid"},"minItems":1,"maxItems":100,"uniqueItems":true}
+        format: {"type":"string","enum":["csv","xlsx","pdf"]}
+        preview: {"type":"boolean"}
+        historical: {"type":"boolean"}
+        asOf: {"type":"string","format":"date-time"}
+      required: ["runIds","format","preview","historical"]
+      if: {"properties":{"historical":{"const":true}}}
+      then: {"properties":{"preview":{"const":false}},"required":["asOf"]}
+    Export:
+      type: "object"
+      additionalProperties: false
+      properties:
+        runId: {"type":"string","format":"uuid"}
+        status: {"type":"string","enum":["QUEUED","RUNNING","SUCCEEDED","FAILED","CANCELED"]}
+        exportId: {"type":"string","format":"uuid"}
+        fileId: {"anyOf":[{"type":"string","format":"uuid"},{"type":"null"}]}
+        preview: {"type":"boolean"}
+        historical: {"type":"boolean"}
+        snapshotAt: {"type":"string","format":"date-time"}
+        stale: {"type":"boolean"}
+      required: ["runId","status","exportId","fileId","preview","historical","snapshotAt","stale"]
+    Audit:
+      type: "object"
+      additionalProperties: false
+      properties:
+        id: {"type":"string","format":"uuid"}
+        actorId: {"anyOf":[{"type":"string","format":"uuid"},{"type":"null"}]}
+        targetId: {"type":"string","format":"uuid"}
+        targetType: {"type":"string","minLength":1,"maxLength":48}
+        action: {"type":"string","minLength":1,"maxLength":48}
+        requestId: {"type":"string","format":"uuid"}
+        occurredAt: {"type":"string","format":"date-time"}
+      required: ["id","actorId","targetId","targetType","action","requestId","occurredAt"]
+    UserPage:
+      type: "object"
+      additionalProperties: false
+      properties:
+        items: {"type":"array","items":{"$ref":"#/components/schemas/User"},"minItems":0,"maxItems":100}
+        page: {"type":"integer","minimum":0,"maximum":2147483647}
+        size: {"type":"integer","minimum":1,"maximum":100}
+        total: {"type":"integer","minimum":0,"maximum":9007199254740991}
+      required: ["items","page","size","total"]
+    ParticipantPage:
+      type: "object"
+      additionalProperties: false
+      properties:
+        items: {"type":"array","items":{"$ref":"#/components/schemas/Participant"},"minItems":0,"maxItems":100}
+        page: {"type":"integer","minimum":0,"maximum":2147483647}
+        size: {"type":"integer","minimum":1,"maximum":100}
+        total: {"type":"integer","minimum":0,"maximum":9007199254740991}
+      required: ["items","page","size","total"]
+    StudyPage:
+      type: "object"
+      additionalProperties: false
+      properties:
+        items: {"type":"array","items":{"$ref":"#/components/schemas/Study"},"minItems":0,"maxItems":100}
+        page: {"type":"integer","minimum":0,"maximum":2147483647}
+        size: {"type":"integer","minimum":1,"maximum":100}
+        total: {"type":"integer","minimum":0,"maximum":9007199254740991}
+      required: ["items","page","size","total"]
+    EnrollmentPage:
+      type: "object"
+      additionalProperties: false
+      properties:
+        items: {"type":"array","items":{"$ref":"#/components/schemas/Enrollment"},"minItems":0,"maxItems":100}
+        page: {"type":"integer","minimum":0,"maximum":2147483647}
+        size: {"type":"integer","minimum":1,"maximum":100}
+        total: {"type":"integer","minimum":0,"maximum":9007199254740991}
+      required: ["items","page","size","total"]
+    SessionPage:
+      type: "object"
+      additionalProperties: false
+      properties:
+        items: {"type":"array","items":{"$ref":"#/components/schemas/Session"},"minItems":0,"maxItems":100}
+        page: {"type":"integer","minimum":0,"maximum":2147483647}
+        size: {"type":"integer","minimum":1,"maximum":100}
+        total: {"type":"integer","minimum":0,"maximum":9007199254740991}
+      required: ["items","page","size","total"]
+    RevisionPage:
+      type: "object"
+      additionalProperties: false
+      properties:
+        items: {"type":"array","items":{"$ref":"#/components/schemas/Revision"},"minItems":0,"maxItems":100}
+        page: {"type":"integer","minimum":0,"maximum":2147483647}
+        size: {"type":"integer","minimum":1,"maximum":100}
+        total: {"type":"integer","minimum":0,"maximum":9007199254740991}
+      required: ["items","page","size","total"]
+    DatasetPage:
+      type: "object"
+      additionalProperties: false
+      properties:
+        items: {"type":"array","items":{"$ref":"#/components/schemas/Dataset"},"minItems":0,"maxItems":100}
+        page: {"type":"integer","minimum":0,"maximum":2147483647}
+        size: {"type":"integer","minimum":1,"maximum":100}
+        total: {"type":"integer","minimum":0,"maximum":9007199254740991}
+      required: ["items","page","size","total"]
+    ReferencePage:
+      type: "object"
+      additionalProperties: false
+      properties:
+        items: {"type":"array","items":{"$ref":"#/components/schemas/Reference"},"minItems":0,"maxItems":100}
+        page: {"type":"integer","minimum":0,"maximum":2147483647}
+        size: {"type":"integer","minimum":1,"maximum":100}
+        total: {"type":"integer","minimum":0,"maximum":9007199254740991}
+      required: ["items","page","size","total"]
+    ProfilePage:
+      type: "object"
+      additionalProperties: false
+      properties:
+        items: {"type":"array","items":{"$ref":"#/components/schemas/Profile"},"minItems":0,"maxItems":100}
+        page: {"type":"integer","minimum":0,"maximum":2147483647}
+        size: {"type":"integer","minimum":1,"maximum":100}
+        total: {"type":"integer","minimum":0,"maximum":9007199254740991}
+      required: ["items","page","size","total"]
+    ReviewPage:
+      type: "object"
+      additionalProperties: false
+      properties:
+        items: {"type":"array","items":{"$ref":"#/components/schemas/Review"},"minItems":0,"maxItems":100}
+        page: {"type":"integer","minimum":0,"maximum":2147483647}
+        size: {"type":"integer","minimum":1,"maximum":100}
+        total: {"type":"integer","minimum":0,"maximum":9007199254740991}
+      required: ["items","page","size","total"]
+    RunPage:
+      type: "object"
+      additionalProperties: false
+      properties:
+        items: {"type":"array","items":{"$ref":"#/components/schemas/Run"},"minItems":0,"maxItems":100}
+        page: {"type":"integer","minimum":0,"maximum":2147483647}
+        size: {"type":"integer","minimum":1,"maximum":100}
+        total: {"type":"integer","minimum":0,"maximum":9007199254740991}
+      required: ["items","page","size","total"]
+    AuditPage:
+      type: "object"
+      additionalProperties: false
+      properties:
+        items: {"type":"array","items":{"$ref":"#/components/schemas/Audit"},"minItems":0,"maxItems":100}
+        page: {"type":"integer","minimum":0,"maximum":2147483647}
+        size: {"type":"integer","minimum":1,"maximum":100}
+        total: {"type":"integer","minimum":0,"maximum":9007199254740991}
+      required: ["items","page","size","total"]

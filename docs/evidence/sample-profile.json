@@ -1,0 +1,153 @@
+[
+  {
+    "filename": "2026-10-29_220121_focus_sound_raw.csv",
+    "size_bytes": 11357746,
+    "sha256": "2c2d5ffb3636977179eabef4676fe7679600dbba64189e0c8b57dac379c0d813",
+    "headers": [
+      "time",
+      "ch1",
+      "ch2",
+      "sensor",
+      "x",
+      "y",
+      "z",
+      "battery",
+      "focus"
+    ],
+    "counts": {
+      "data_rows": 156825,
+      "equal_adjacent_timestamps": 113627,
+      "adjacent_identical_rows": 2
+    },
+    "first_time": "22:01:21.631",
+    "last_time": "22:11:49.532",
+    "observed_elapsed_seconds_assuming_midnight_rollover": 627.901,
+    "largest_forward_gap_ms": 198,
+    "midnight_candidates": [],
+    "value_counts": {
+      "sensor": {
+        "1": 156825
+      },
+      "battery": {
+        "98": 156825
+      },
+      "focus": {
+        "-1.0": 74700,
+        "1.0": 82125
+      }
+    },
+    "numeric_ranges": {
+      "ch1": [
+        -393.2222915566649,
+        393.1982911726588
+      ],
+      "ch2": [
+        -35.42456679306869,
+        60.07296116737868
+      ],
+      "x": [
+        118.0,
+        151.0
+      ],
+      "y": [
+        182.0,
+        193.0
+      ],
+      "z": [
+        98.0,
+        158.0
+      ]
+    },
+    "limitations": [
+      "No stage/focus/sensor semantics or sample-rate assumptions.",
+      "Equal timestamps and identical rows are counted, not deleted.",
+      "Elapsed time is a clock span, not valid signal or sleep duration."
+    ]
+  },
+  {
+    "filename": "2026-10-29_225727_sleep_sound_raw.csv",
+    "size_bytes": 438779187,
+    "sha256": "f0d52f3097a3b259a504533f6878864d046055c3c046ba0037cea4b43c858ca1",
+    "headers": [
+      "time",
+      "ch1",
+      "ch2",
+      "sensor",
+      "x",
+      "y",
+      "z",
+      "battery",
+      "stage"
+    ],
+    "counts": {
+      "data_rows": 6319250,
+      "equal_adjacent_timestamps": 4447410,
+      "adjacent_identical_rows": 485,
+      "midnight_candidates": 1
+    },
+    "first_time": "22:57:28.043",
+    "last_time": "05:59:47.066",
+    "observed_elapsed_seconds_assuming_midnight_rollover": 25339.023,
+    "largest_forward_gap_ms": 582,
+    "midnight_candidates": [
+      {
+        "csv_line": 935852,
+        "time": "00:00:00.060"
+      }
+    ],
+    "value_counts": {
+      "sensor": {
+        "1": 6319250
+      },
+      "battery": {
+        "96": 228075,
+        "95": 1010375,
+        "94": 814500,
+        "93": 854675,
+        "92": 856750,
+        "91": 362525,
+        "90": 283475,
+        "89": 264750,
+        "88": 259950,
+        "87": 288675,
+        "86": 305050,
+        "85": 592575,
+        "84": 197875
+      },
+      "stage": {
+        "-1": 77174,
+        "0": 226500,
+        "2": 3456250,
+        "3": 751000,
+        "1": 1808326
+      }
+    },
+    "numeric_ranges": {
+      "ch1": [
+        -393.2222915566649,
+        393.1982911726588
+      ],
+      "ch2": [
+        -302.23683578937266,
+        208.61133778140453
+      ],
+      "x": [
+        28.0,
+        206.0
+      ],
+      "y": [
+        61.0,
+        206.0
+      ],
+      "z": [
+        35.0,
+        206.0
+      ]
+    },
+    "limitations": [
+      "No stage/focus/sensor semantics or sample-rate assumptions.",
+      "Equal timestamps and identical rows are counted, not deleted.",
+      "Elapsed time is a clock span, not valid signal or sleep duration."
+    ]
+  }
+]
