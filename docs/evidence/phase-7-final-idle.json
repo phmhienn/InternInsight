@@ -1,0 +1,20 @@
+{
+  "calendar": {
+    "requests": 1987,
+    "p95Ms": 105.53,
+    "errors": {},
+    "errorRate": 0.0
+  },
+  "list": {
+    "requests": 1987,
+    "p95Ms": 111.52,
+    "errors": {},
+    "errorRate": 0.0
+  },
+  "detail": {
+    "requests": 1986,
+    "p95Ms": 108.82,
+    "errors": {},
+    "errorRate": 0.0
+  }
+}

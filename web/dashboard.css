@@ -1,0 +1,344 @@
+textarea {
+  font: inherit;
+  font-weight: 400;
+  border: 1px solid var(--line);
+  padding: 10px 12px;
+  min-height: 43px;
+  border-radius: 10px;
+  resize: vertical;
+  width: 100%;
+  color: inherit;
+}
+textarea:focus-visible {
+  outline: 3px solid #a391fb;
+}
+.board6,
+.board6 > *,
+.kpis6 > *,
+.chart6 > *,
+.profiles6,
+.export6 {
+  min-width: 0;
+}
+.filters6,
+.kpis6,
+.chart6,
+.export6 {
+  display: grid;
+  gap: 14px;
+}
+.filters6 {
+  grid-template-columns: 1fr 1fr 0.95fr 0.8fr 1.1fr 1.32fr;
+  margin-top: 16px;
+}
+.filters6 input,
+.filters6 select {
+  padding: 9px;
+}
+.presets6 {
+  gap: 3px;
+  padding: 4px;
+  border-radius: 12px;
+  background: #f4f5fa;
+}
+.presets6 button {
+  font-size: 0.86rem;
+  padding: 5px 12px;
+  color: var(--sub);
+}
+.presets6 button.active {
+  background: white;
+  color: var(--p);
+  box-shadow: 0 1px 5px #19243c18;
+}
+.kpis6 {
+  grid-template-columns: repeat(4, 1fr);
+}
+.kpis6 .card {
+  padding: 18px 22px;
+}
+.kpis6 .split {
+  font-size: 0.92rem;
+  font-weight: 600;
+}
+.kpis6 svg,
+.review6 svg,
+.profiles6 svg,
+.trend6 svg,
+.reports6 h3 svg {
+  color: var(--p);
+}
+.kpis6 strong {
+  display: block;
+  font-size: 1.9rem;
+  margin-top: 6px;
+}
+.kpis6 .card:last-child {
+  background: #e7f8f4;
+  border-color: #c9ece5;
+}
+.kpis6 .card:last-child strong,
+.kpis6 .card:last-child svg,
+.chosen6 {
+  color: #09695e;
+  font-weight: 700;
+}
+.kpis6 .card:nth-child(3) svg,
+.warn6 {
+  color: #99501e;
+}
+.chart6 {
+  grid-template-columns: 1fr minmax(260px, 30%);
+  align-items: center;
+  margin: 22px 0 14px;
+  gap: 32px;
+}
+.chart6 > div:last-child {
+  background: #f6f7fb;
+  padding: 14px 18px;
+  border-radius: 14px;
+  font-size: 0.88rem;
+}
+.chart6 .split {
+  margin-top: 8px;
+}
+.plot6 {
+  position: relative;
+  margin: 10px 25px 0 84px;
+  height: 106px;
+}
+.chart6 i {
+  width: 11px;
+  height: 11px;
+  display: inline-block;
+  border-radius: 50%;
+  margin-right: 6px;
+}
+.plot6 i {
+  position: absolute;
+  transform: translate(-50%, 50%);
+  box-shadow: 0 0 0 2px white;
+  cursor: help;
+}
+.grid6 {
+  position: absolute;
+  left: 0;
+  right: 0;
+  border-bottom: 1px dashed #d6dcea;
+}
+.grid6 span {
+  white-space: nowrap;
+  position: absolute;
+  right: 100%;
+  margin-right: 10px;
+  transform: translateY(-50%);
+  color: var(--sub);
+  font-size: 0.78rem;
+}
+.chart6 .axis6 {
+  margin: 12px 0 0 50px;
+}
+.table6 {
+  overflow: auto;
+  margin: 18px 0 10px;
+}
+.table6 table {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: left;
+  font-size: 0.9rem;
+  white-space: nowrap;
+}
+.table6 th,
+.table6 td {
+  padding: 12px 10px;
+  border-bottom: 1px solid var(--line);
+}
+.table6 th {
+  background: #f5f7fc;
+  font-size: 0.82rem;
+  color: #435371;
+}
+.table6 tr:hover {
+  background: #faf9ff;
+}
+.table6 button {
+  padding: 0;
+  font-size: 0.92rem;
+}
+.table6 small {
+  font-size: 0.8rem;
+}
+.table6 input {
+  width: 17px;
+  height: 17px;
+  accent-color: var(--p);
+}
+.export6 {
+  grid-template-columns: 125px 1fr auto;
+  align-items: end;
+}
+.review6 .export6 {
+  grid-template-columns: 110px 1fr;
+}
+.review6 .export6 button {
+  grid-column: 1/-1;
+}
+.reports6 h3,
+.review6 h3,
+.profiles6 h2,
+.trend6 h3,
+.link6 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.reports6 .entry:last-child {
+  padding-bottom: 0;
+}
+.link6 {
+  color: var(--p);
+  font-weight: 600;
+  text-decoration: none;
+}
+.link6:hover {
+  text-decoration: underline;
+}
+.review6,
+.profiles6,
+.reports6 {
+  overflow-wrap: anywhere;
+}
+.review6 .row,
+.review6 details,
+.review6 label,
+.profiles6 details,
+.profiles6 .check,
+.review6 .reports6 {
+  margin-top: 12px;
+}
+.reject6 {
+  color: #ab3548;
+}
+.reject6:hover {
+  background: #fff2f3;
+}
+.board6 summary,
+.profiles6 summary,
+.results5 summary {
+  cursor: pointer;
+  font-weight: 600;
+  color: var(--p);
+}
+@media (max-width: 1100px) {
+  .filters6 {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .kpis6 .card {
+    padding: 15px;
+  }
+}
+@media (max-width: 850px) {
+  .chart6 {
+    grid-template-columns: 1fr;
+    gap: 12px;
+  }
+  .kpis6 {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 850px) {
+  .table6 table,
+  .table6 thead,
+  .table6 tbody {
+    display: block;
+  }
+  .table6 th:not(.choose6) {
+    display: none;
+  }
+  .table6 th.choose6 {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .table6 th.choose6::after {
+    content: "Chọn tất cả";
+  }
+  .table6 tr {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    position: relative;
+    border-bottom: 1px solid var(--line);
+  }
+  .table6 td,
+  .table6 th {
+    white-space: normal;
+    overflow-wrap: anywhere;
+    border: 0;
+    padding: 8px 4px;
+  }
+  .table6 .choose6 {
+    grid-column: 1/-1;
+  }
+  .table6 td.choose6 {
+    position: absolute;
+    right: 0;
+    top: 0;
+  }
+  .table6 td[data-label]::before {
+    content: attr(data-label);
+    display: block;
+    font-size: 0.76rem;
+    color: var(--sub);
+    font-weight: 600;
+    margin-bottom: 4px;
+  }
+}
+@media (max-width: 620px) {
+  .filters6,
+  .export6 {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+  }
+  .filters6 input,
+  .filters6 select {
+    font-size: 0.82rem;
+    padding: 9px 4px;
+  }
+  .export6 button {
+    grid-column: 1/-1;
+  }
+  .presets6 button {
+    padding: 6px;
+    font-size: 0.8rem;
+  }
+  .kpis6 .split {
+    font-size: 0.84rem;
+    gap: 3px;
+  }
+  .kpis6 .card {
+    padding: 12px;
+  }
+  .kpis6 svg {
+    width: 15px;
+  }
+  .kpis6 small {
+    font-size: 0.76rem;
+  }
+  nav {
+    gap: 1px;
+  }
+  nav button {
+    padding: 7px;
+    gap: 4px;
+  }
+}
+@media (max-width: 370px) {
+  nav svg {
+    display: none;
+  }
+  .filters6,
+  .review6 .export6 {
+    grid-template-columns: 1fr;
+  }
+}

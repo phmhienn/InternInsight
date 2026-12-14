@@ -1,0 +1,552 @@
+:root {
+  font:
+    16px/1.5 "Segoe UI",
+    sans-serif;
+  color: #19243c;
+  background: #f5f7fc;
+  --p: #6344d8;
+  --line: #e2e7f2;
+  --sub: #586981;
+  --mint: #087e71;
+}
+* {
+  box-sizing: border-box;
+}
+body,
+h1,
+h2,
+h3,
+p {
+  margin: 0;
+}
+h1 {
+  font-size: 2rem;
+  letter-spacing: -0.04em;
+}
+h2 {
+  font-size: 1.25rem;
+  letter-spacing: -0.02em;
+}
+h3 {
+  font-size: 1rem;
+}
+small,
+p,
+footer {
+  color: var(--sub);
+}
+p {
+  font-size: 0.93rem;
+  margin: 5px 0;
+}
+small {
+  display: block;
+  font-weight: 400;
+  margin-top: 3px;
+}
+button,
+input,
+select {
+  font: inherit;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  color: inherit;
+  background: white;
+  max-width: 100%;
+  min-width: 0;
+  padding: 10px 13px;
+  font-size: 0.93rem;
+}
+button,
+select {
+  cursor: pointer;
+}
+button,
+.row,
+.split,
+.brand,
+nav,
+.tile,
+.account i,
+.brand i {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+button {
+  justify-content: center;
+  font-weight: 600;
+  background: transparent;
+  border-color: transparent;
+  color: var(--p);
+  padding: 8px 12px;
+}
+button:hover {
+  background: #f1eefe;
+}
+button:disabled {
+  cursor: default;
+  opacity: 0.58;
+}
+button:focus-visible,
+input:focus-visible,
+select:focus-visible,
+summary:focus-visible,
+a:focus-visible {
+  outline: 3px solid #a391fb;
+  outline-offset: 2px;
+}
+.outline {
+  border-color: #d9dfec;
+  background: white;
+  color: #35455e;
+}
+.primary {
+  background: var(--p);
+  padding: 11px 19px;
+  color: white;
+  box-shadow: 0 3px 7px #4d359825;
+}
+.primary:hover {
+  background: #4f32bc;
+}
+.split {
+  justify-content: space-between;
+}
+.row,
+.split {
+  flex-wrap: wrap;
+}
+.full {
+  width: 100%;
+  margin-top: 17px;
+}
+.brand {
+  font-weight: 750;
+  letter-spacing: -0.04em;
+  font-size: 1.38rem;
+  white-space: nowrap;
+}
+.brand i,
+.tile,
+.account i {
+  height: 39px;
+  width: 39px;
+  justify-content: center;
+  background: linear-gradient(130deg, #9073ff, #4d33c7);
+  color: white;
+  border-radius: 12px;
+  font-style: normal;
+}
+.landing {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  min-height: 100dvh;
+  background: white;
+}
+.intro,
+.login {
+  padding: clamp(34px, 7vw, 126px);
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
+.intro {
+  justify-content: space-between;
+  background:
+    radial-gradient(circle at 72% 70%, #44388e, transparent 55%),
+    linear-gradient(145deg, #172044, #302859);
+  color: white;
+  gap: 35px;
+}
+.intro .kicker {
+  color: #a49ffa;
+}
+.intro h1 {
+  font-size: clamp(36px, 3.7vw, 63px);
+  line-height: 1.19;
+  margin: 14px 0 20px;
+}
+.intro p,
+.intro small {
+  color: #e2e5ff;
+}
+.intro p {
+  font-size: 1.1rem;
+}
+.wave {
+  width: 100%;
+}
+.login > div {
+  max-width: 415px;
+  margin: auto;
+  width: 100%;
+}
+.login h2 {
+  font-size: 1.8rem;
+  margin-top: 18px;
+}
+.tile,
+.account i {
+  background: #efebff;
+  color: var(--p);
+}
+.account {
+  text-align: left;
+  color: #263354;
+  line-height: 1.2;
+}
+.account i {
+  border-radius: 50%;
+  font-size: 0.87rem;
+}
+.wrap {
+  width: min(1160px, 92%);
+  margin: auto;
+}
+header {
+  background: white;
+  border-bottom: 1px solid var(--line);
+}
+header .wrap {
+  min-height: 76px;
+  flex-wrap: wrap;
+}
+nav {
+  margin-right: auto;
+  margin-left: 36px;
+}
+nav button {
+  color: var(--sub);
+}
+.active {
+  color: var(--p);
+  background: #f0edff;
+}
+.workspace {
+  padding: 36px 0;
+}
+.heading {
+  margin-bottom: 24px;
+  gap: 18px;
+}
+.kicker {
+  font-size: 0.8rem;
+  font-weight: 700;
+  letter-spacing: 0.095em;
+  color: var(--p);
+  text-transform: uppercase;
+}
+.layout,
+.admin {
+  display: grid;
+  grid-template-columns: minmax(325px, 2fr) minmax(0, 3fr);
+  gap: 22px;
+  align-items: start;
+}
+.admin {
+  grid-template-columns: 1fr 1fr;
+}
+.stack {
+  display: grid;
+  gap: 18px;
+}
+.card {
+  min-width: 0;
+  padding: 24px;
+  border: 1px solid var(--line);
+  border-radius: 17px;
+  box-shadow: 0 3px 9px #25305205;
+  background: white;
+  overflow-wrap: anywhere;
+}
+.cal button {
+  padding: 7px;
+}
+.calendar {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 4px;
+  text-align: center;
+  margin: 16px 0;
+}
+.calendar b {
+  font-size: 0.82rem;
+  color: var(--sub);
+  margin-bottom: 8px;
+}
+.calendar button {
+  position: relative;
+  color: inherit;
+  font-weight: 500;
+  height: 46px;
+  padding: 4px 1px 10px;
+}
+.calendar .chosen {
+  background: var(--p);
+  color: white;
+}
+.calendar span {
+  display: flex;
+  gap: 4px;
+  position: absolute;
+  bottom: 5px;
+}
+.calendar i,
+.legend i {
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #7d5fea;
+}
+.calendar .SLEEP,
+.legend .SLEEP {
+  border-radius: 1px;
+  background: #14aa92;
+}
+.calendar .outside {
+  color: #68758b;
+}
+.calendar .now {
+  border-color: #876ceb;
+}
+.calendar .hollow,
+.legend .hollow {
+  background: none;
+  border: 1px solid #807492;
+}
+.chosen i,
+.chosen .hollow {
+  box-shadow: 0 0 0 1px white;
+}
+.legend {
+  color: var(--sub);
+  font-size: 0.81rem;
+  padding-top: 17px;
+  border-top: 1px solid var(--line);
+}
+.metrics,
+.tabs,
+.fields {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+}
+.metrics {
+  margin: 21px 0;
+}
+.metrics > div {
+  background: #f4f1ff;
+  color: #6048bc;
+  border-radius: 14px;
+  padding: 17px;
+  font-weight: 600;
+}
+.metrics strong {
+  font-size: 2rem;
+  display: block;
+  color: #222940;
+}
+.metrics .SLEEP {
+  background: #e9f9f6;
+  color: var(--mint);
+}
+.empty {
+  padding: 35px 12px;
+  text-align: center;
+  color: var(--sub);
+}
+.empty svg {
+  height: 38px;
+  width: 38px;
+  color: #8975d8;
+  margin-bottom: 9px;
+}
+.entry {
+  padding: 16px 0;
+  border-top: 1px solid var(--line);
+  margin-top: 10px;
+  font-size: 0.94rem;
+}
+.entry button {
+  font-size: 0.87rem;
+}
+.survey {
+  width: 100%;
+  justify-content: space-between;
+  border-radius: 0;
+  text-align: left;
+}
+.card > h3 {
+  margin-top: 22px;
+}
+dialog {
+  width: min(580px, 94%);
+  padding: 24px;
+  border: 0;
+  border-radius: 18px;
+  color: inherit;
+  max-height: 92dvh;
+}
+dialog::backdrop {
+  background: #141d3e76;
+  backdrop-filter: blur(2px);
+}
+form {
+  display: grid;
+  gap: 16px;
+  margin-top: 23px;
+}
+label {
+  font-size: 0.9rem;
+  font-weight: 600;
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+}
+label input,
+label select {
+  width: 100%;
+  font-weight: 400;
+}
+label.check {
+  display: flex;
+  align-items: center;
+}
+label.check input {
+  width: 17px;
+  height: 17px;
+  accent-color: var(--p);
+}
+.hint,
+.error {
+  font-size: 0.9rem;
+  background: #f1f3fc;
+  padding: 14px 16px;
+  border-radius: 10px;
+  color: #4d5472;
+  overflow-wrap: anywhere;
+}
+.login .hint,
+dialog > .hint {
+  margin-top: 16px;
+}
+.error {
+  background: #fff0f2;
+  color: #a4223f;
+}
+.workspace > .hint {
+  margin-bottom: 16px;
+}
+footer {
+  text-align: center;
+  padding-top: 36px;
+  font-size: 0.83rem;
+}
+@media (max-width: 860px) {
+  .layout,
+  .admin,
+  .landing {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .landing {
+    display: flex;
+    flex-direction: column;
+  }
+  .intro {
+    padding: 24px 6%;
+  }
+  .intro > div:not(.brand),
+  .intro small {
+    display: none;
+  }
+  .login {
+    padding: 38px 6%;
+  }
+  .workspace {
+    padding: 20px 0;
+  }
+  .wrap {
+    max-width: 670px;
+  }
+  .card {
+    padding: 18px;
+  }
+  .calendar button {
+    height: 39px;
+  }
+  nav {
+    order: 3;
+    width: 100%;
+    margin: 0;
+    justify-content: center;
+    padding-bottom: 8px;
+  }
+  .heading .row {
+    width: 100%;
+    flex-wrap: nowrap;
+  }
+  .heading select:first-child {
+    flex: 1;
+  }
+  .heading select {
+    padding: 9px 5px;
+  }
+  h1 {
+    font-size: 1.65rem;
+  }
+  .account {
+    padding: 6px 1px;
+  }
+  .cal .full {
+    margin-top: 10px;
+  }
+  header .wrap {
+    padding-top: 8px;
+  }
+  .cal .legend {
+    padding-top: 10px;
+  }
+  .calendar {
+    margin: 8px 0;
+  }
+}
+@media (max-width: 520px) {
+  .fields {
+    grid-template-columns: 1fr;
+  }
+  .metrics > div {
+    padding: 12px;
+  }
+  .metrics .row {
+    font-size: 0.92rem;
+  }
+  .brand {
+    font-size: 1.19rem;
+  }
+  .account i {
+    display: none;
+  }
+  dialog {
+    padding: 16px;
+  }
+  .account svg {
+    display: none;
+  }
+  .calendar {
+    gap: 1px;
+  }
+  nav button {
+    font-size: 0.85rem;
+  }
+  .row {
+    gap: 5px;
+  }
+  .split {
+    gap: 8px;
+  }
+  .stack {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

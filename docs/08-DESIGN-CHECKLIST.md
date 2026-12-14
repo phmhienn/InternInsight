@@ -21,7 +21,7 @@ Kết quả triển khai tuần 2 nằm trong [hồ sơ TK-03 đến TK-10](10-P
 
 ## Các màn hình và trạng thái cần thiết
 
-Người tham gia mặc định vào lịch của mình. Nhân viên vào danh sách người được giao và chọn người trước khi nộp thay. Quản trị viên vào trang quản lý nghiên cứu. Trên trang phiên đo, luôn giữ mã người, ngày thử nghiệm, loại Focus hoặc Sleep và bản CSV đang xem ở vùng dễ thấy.
+Người tham gia mặc định vào lịch của mình. Quản trị viên chọn đúng người trước khi nộp thay và quản lý nghiên cứu. Trên trang phiên đo, luôn giữ mã người, ngày thử nghiệm, loại Focus hoặc Sleep và bản CSV đang xem ở vùng dễ thấy.
 
 | Màn hình hoặc nhóm chức năng | Nội dung và thao tác chính | Trường hợp phải thể hiện trên bản mẫu |
 | --- | --- | --- |
@@ -35,7 +35,7 @@ Người tham gia mặc định vào lịch của mình. Nhân viên vào danh s
 | 8. Duyệt kết quả | Xem dữ liệu nguồn, phương pháp, QC, điểm còn thiếu. Ghi lý do chấp nhận hoặc từ chối, sau đó chọn bản chính thức | Chưa duyệt, bị từ chối, đã chọn, sai phiên bản khi hai người cùng duyệt |
 | 9. So sánh theo ngày | Lọc loại phiên, âm thanh, phương pháp và chỉ số. Hiện số phiên, độ bao phủ nếu tính được và các ngày thiếu | Hai phương pháp không tương thích, các phiên chồng giờ, ngày trống và giá trị 0 |
 | 10. Xuất báo cáo | Chọn phiên bản kết quả, chế độ xuất, định dạng, theo dõi tác vụ và tải tệp | Bản xem trước, bản hiện hành, bản lịch sử, quyền bị thu hồi khi đang xuất |
-| 11. Quản trị | Tài khoản, nghiên cứu, người tham gia, phân công, lịch thu, cấu hình phân tích, nhật ký và cách ly phiên | Hồ sơ không có tài khoản, đóng hoặc mở lại đợt, phiên gán sai, phương pháp đã công bố bị khóa |
+| 11. Quản trị | Tài khoản, nghiên cứu, người tham gia, ghi danh, lịch thu, cấu hình phân tích, nhật ký và cách ly phiên | Hồ sơ không có tài khoản, đóng hoặc mở lại đợt, phiên gán sai, phương pháp đã công bố bị khóa |
 
 **Yêu cầu dùng chung.** Tất cả biểu mẫu có nhãn, chỉ rõ trường bắt buộc và lỗi ngay cạnh trường. Hỗ trợ bàn phím, trạng thái lấy nét và đọc thông tin mà không phải nhận biết màu. Có trạng thái đang tải, rỗng, thất bại và cách tiếp tục phù hợp. Biểu đồ có bảng số liệu hoặc phần tóm tắt tương đương. Trên điện thoại vẫn thấy người được đo và ngày trước khi xác nhận nộp.
 
@@ -65,7 +65,7 @@ sequenceDiagram
     participant W as Tiến trình nền
     U->>UI: Xác nhận người, ngày và loại phiên
     UI->>API: Khởi tạo tải tệp
-    API->>DB: Kiểm tra phân công và trạng thái phiên
+    API->>DB: Kiểm tra quyền truy cập và trạng thái phiên
     API->>S: Tạo lượt tải từng phần
     API-->>UI: Mã lượt tải và URL có hạn
     loop Các phần còn thiếu

@@ -6,19 +6,15 @@ Nhận dữ liệu Focus/Sleep mỗi ngày, giữ nguyên bản gốc, kiểm tr
 
 ## 2. Vai trò
 
-| Quyền | Người tham gia | Nhân viên thử nghiệm | Quản trị viên |
-| --- | --- | --- | --- |
-| Hồ sơ cá nhân | Của mình | Tối thiểu của người được giao | Quản lý toàn bộ |
-| Tạo phiên, upload | Của mình | Thay người đang được giao | Hỗ trợ theo quyền quản trị |
-| Xem QC và kết quả | Của mình | Người được giao | Toàn hệ thống |
-| Bổ sung metadata, bản dữ liệu mới | Của mình, tạo phiên bản mới | Người được giao, tạo phiên bản mới | Theo cùng quy tắc phiên bản |
-| Xác nhận kết quả phân tích | Không | Người được giao, độc lập người upload khi nhân sự cho phép | Người có quyền REVIEW |
-| Phân công và cấu hình thuật toán | Không | Không | Thực hiện, lưu phiên bản |
-| Tải dữ liệu thô, export | Của mình | Người được giao có quyền EXPORT | Theo quyền được cấp, ghi audit |
+| Quyền | Người tham gia | Quản trị viên |
+| --- | --- | --- |
+| Tạo phiên, nộp tệp, bổ sung phiên bản | Dữ liệu của mình | Nộp thay người đã ghi danh, kể cả khi họ chưa có tài khoản |
+| Điền phiếu trước và sau | Tự điền | Không điền thay |
+| Xem kiểm tra, kết quả, tải và xuất | Trong phạm vi cá nhân | Theo nghiên cứu, có nhật ký |
+| Duyệt, chọn kết quả và cách ly phiên | Không | Có |
+| Quản lý tài khoản, lịch, nghiên cứu và phương pháp | Không | Có |
 
-Người thử nghiệm là `participant`, người thao tác là `user`; hai khái niệm không đồng nhất. Participant có thể không có tài khoản. Một nhân viên phụ trách nhiều participant. Mỗi upload lưu riêng participant, uploader và thời điểm upload; không gán dữ liệu cho uploader khi họ upload thay.
-
-Mặc định không có đăng ký công khai. Admin cấp tài khoản và phân công. Khi thu hồi phân công, nhân viên mất quyền xem cả phiên cũ; audit vẫn giữ danh tính người thao tác. Không công khai danh sách người tham gia hay cho xem chỉ bằng ID/đường dẫn tệp.
+Tách người được đo khỏi tài khoản thao tác. Lưu mã người tham gia, người nộp và thời điểm cho mỗi lần nộp. Quản trị viên cấp tài khoản và liên kết hồ sơ. Khóa tài khoản thu hồi phiên đăng nhập và giữ lịch sử. Từ bản 0.7.1, tài khoản thuộc vai trò đã ngừng sử dụng bị vô hiệu hóa và giữ nguyên thông tin tác giả.
 
 ## 3. Đối tượng nghiệp vụ
 
@@ -33,7 +29,7 @@ Mặc định không có đăng ký công khai. Admin cấp tài khoản và ph�
 
 | ID | Chức năng | Điều kiện nghiệm thu |
 | --- | --- | --- |
-| FR-01 | Đăng nhập, phân quyền, phân công | Participant không đọc được của người khác; nhân viên chỉ người được giao |
+| FR-01 | Đăng nhập và phân quyền | Người tham gia chỉ xem dữ liệu của mình. Quản trị viên quản lý tài khoản |
 | FR-02 | Quản lý người tham gia và đợt | Mã participant duy nhất toàn hệ thống, mỗi người tham gia mỗi đợt tối đa một enrollment; không đưa tên thật vào object key |
 | FR-03 | Tạo phiên theo ngày | Nhiều phiên/ngày; Focus/Sleep tách loại; ghi múi giờ và ngày gán |
 | FR-04 | Upload CSV lớn | Resume sau mất kết nối; tiến độ byte; không bắt upload lại phần đã nhận |
@@ -49,17 +45,17 @@ Mặc định không có đăng ký công khai. Admin cấp tài khoản và ph�
 | FR-14 | Truy vết | Ai upload, ai sửa metadata, ai chạy/review, input nào và thuật toán nào |
 | FR-15 | Phiên bản phương pháp | Profile PUBLISHED bất biến; cấu hình Focus/Sleep riêng; chỉ bật score nếu registry có phương pháp được xác nhận |
 | FR-16 | Lịch thu thập | Số phiên kỳ vọng theo người/ngày/loại; tách tình trạng đã nộp với chất lượng/phân tích |
-| FR-17 | Cách ly dữ liệu gán sai | Admin ẩn phiên khỏi người tham gia/nhân viên, hủy job chưa xong và chặn tải/xuất theo phiên |
+| FR-17 | Cách ly dữ liệu gán sai | Admin ẩn phiên khỏi người tham gia, hủy job chưa xong và chặn tải/xuất theo phiên |
 
 ## 5. Quy tắc ngày và phiên
 
 1. `experimentDate` do người upload xác nhận, mặc định ngày bắt đầu theo `timezone`; `uploadedAt` do server ghi. Không dùng thời điểm upload làm ngày đo.
 2. Phiên ngủ từ tối 29 đến sáng 30 mặc định thuộc ngày thử nghiệm 29, có cả startedAt/endedAt. Ảnh ứng dụng có thể ghi ngày 30; lưu `referenceDate` riêng và không tự chuyển dữ liệu sang ngày 30.
 3. Không lấy ngày/tên participant từ tên thư mục làm sự thật. Tên tệp gợi ý metadata, người upload xác nhận; thời điểm trong CSV được đối chiếu lại.
-4. Thay thời gian hoặc metadata ảnh hưởng phân tích tạo phiên bản metadata mới và đánh dấu kết quả trước đó không còn khớp; không sửa ngầm kết quả đã review. Study/participant/loại phiên bất biến từ khi có upload. Sai người thì admin cách ly phiên (ẩn khỏi truy cập participant/staff), tạo phiên đúng và upload lại có audit; không chuyển object bằng sửa metadata.
+4. Thay thời gian hoặc metadata ảnh hưởng phân tích tạo phiên bản metadata mới và đánh dấu kết quả trước đó không còn khớp; không sửa ngầm kết quả đã review. Study/participant/loại phiên bất biến từ khi có upload. Sai người thì admin cách ly phiên (ẩn khỏi truy cập participant), tạo phiên đúng và upload lại có audit; không chuyển object bằng sửa metadata.
 5. Chỉ đánh dấu “thiếu dữ liệu ngày” nếu ngày đó có lịch yêu cầu đã cấu hình. Nếu chưa có kế hoạch, hiển thị “chưa có dữ liệu”, không kết luận vi phạm.
 6. “Upload thành công”, “QC đạt”, “phân tích hoàn tất” và “đã review” là các trạng thái riêng. Không gọi phân tích thành công là thử nghiệm đạt mục tiêu chuyên môn.
-7. Nghiên cứu có trạng thái DRAFT/RUNNING/CLOSED: admin thiết lập rồi mở RUNNING; chỉ RUNNING cho tạo phiên, upload và bổ sung metadata. CLOSED vẫn cho đọc/xuất và nhân viên có quyền/admin chạy lại trên input đã lưu; không ghi dữ liệu mới. Admin mở lại với lý do khi cần bổ sung dữ liệu.
+7. Nghiên cứu có trạng thái DRAFT/RUNNING/CLOSED: admin thiết lập rồi mở RUNNING; chỉ RUNNING cho tạo phiên, upload và bổ sung metadata. CLOSED vẫn cho đọc/xuất và quản trị viên chạy lại trên input đã lưu; không ghi dữ liệu mới. Admin mở lại với lý do khi cần bổ sung dữ liệu.
 8. Mỗi loại Focus/Sleep có profile cơ bản PUBLISHED cho QC và thống kê mô tả. Mặc định tự chạy check→analyze khi upload xong; thiếu mapping không ngăn các thống kê đủ điều kiện. Profile được chụp tại enqueue, thay default sau đó không đổi job đang chạy.
 9. Dataset đầu tiên được chọn cho phiên; bản thay thế cần chọn tường minh. Đổi dataset hoặc metadata tạo input mới và làm selection kết quả cũ stale; lịch sử vẫn đọc được. Metadata đã xác nhận không bị sửa tại chỗ.
 10. Lịch ngày đếm số session không trùng có selected dataset AVAILABLE là “đã nộp”; archived/quarantined không tính. QC và review hiển thị riêng, không đánh dấu “dữ liệu đạt” chỉ vì đã đủ số phiên.
@@ -82,7 +78,7 @@ QC có cờ capability theo nhóm chỉ số. WARN cho phép tự chạy nhóm �
 
 ```mermaid
 flowchart TD
-  A[Người tham gia hoặc nhân viên đăng nhập] --> B[Chọn participant và ngày]
+  A[Người tham gia hoặc quản trị viên đăng nhập] --> B[Chọn participant và ngày]
   B --> C[Nhập loại phiên, thời gian, thiết bị, âm thanh]
   C --> D[Upload CSV theo từng phần, đính kèm ảnh]
   D --> E[Server xác nhận đầy đủ phần và tạo QC job]
@@ -91,7 +87,7 @@ flowchart TD
   G -->|Có| H[Hiển thị findings, yêu cầu bổ sung hoặc bản mới]
   G -->|Không| I[Chạy các phép phân tích đủ điều kiện]
   I --> J[Kết quả kèm phần chưa tính được]
-  J --> K[Nhân viên review và xuất báo cáo]
+  J --> K[Quản trị viên duyệt và xuất báo cáo]
   K --> L[So sánh với các ngày tương thích]
 ```
 
@@ -114,7 +110,7 @@ flowchart TD
 
 | Yêu cầu | Use case | Dữ liệu/API trọng tâm |
 | --- | --- | --- |
-| FR-01, FR-02 | UC-01, UC-02 | users, participants, assignments; auth và quản trị |
+| FR-01, FR-02 | UC-01, UC-02 | users, participants, study_participants; auth và quản trị |
 | FR-03, FR-16 | UC-03, UC-04 | sessions, revisions, expected_sessions; calendar |
 | FR-04, FR-05, FR-08 | UC-05, UC-06 | uploads, datasets, references; upload multipart |
 | FR-06, FR-07, FR-15 | UC-07, UC-08, UC-14 | profiles, processing_runs, qc_reports, metric_results |

@@ -1,0 +1,17 @@
+{
+  "os": "Windows-11-10.0.22631-SP0",
+  "cpu": "Intel64 Family 6 Model 186 Stepping 2, GenuineIntel",
+  "logical": 12,
+  "ramGiB": 15.7,
+  "python": "3.12.16",
+  "postgres": "18.3",
+  "uvicorn": "0.56.0",
+  "app": "0.7.1",
+  "users": 20,
+  "role": "ADMIN",
+  "poolMax": 12,
+  "warmSeconds": 60,
+  "measureSeconds": 300,
+  "sessions": 2,
+  "targetIntervalPerUserMs": 1000
+}

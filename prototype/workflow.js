@@ -1,6 +1,6 @@
 'use strict';
 // Bản mẫu trong bộ nhớ. Các tình huống thay cho máy chủ, kho tệp và worker.
-const actor=()=>({P:'P01',S:'NV1',R:'NV2',A:'ADMIN'}[role]);
+const actor=()=>({P:'P01',A:'ADMIN'}[role]);
 const log=t=>logs.unshift(actor()+' · '+t);
 const field=(name,control)=>`<label>${name}${control}</label>`;
 const input=(id,type,value,extra='')=>`<input id="${id}" type="${type}" value="${esc(value)}" ${extra}>`;
@@ -118,14 +118,14 @@ function details(r=current){
     (next?actions(btn('details','Về bản đang dùng','outline'),canEdit()&&!r.blocked?btn('select','Chọn CSV này','primary'):''):old?btn('details','Về bản đang dùng','outline'):
     actions(edit?btn('replace','Nộp bản thay thế',r.blocked?'primary':'outline')+btn('edit','Sửa thông tin','outline'):'',current.next?btn('candidate','Xem CSV v'+current.next.version,'link'):''))+
     `<details><summary>Nguồn và phương pháp</summary>${note('SHA-256 giả lập · '+demoHash(r)+'<br>Mã chạy · '+runCode(r)+'<br>Thống kê mô tả · v'+r.method)}
-    ${r===current&&(edit||role==='A'||role==='S')?actions(btn('check','Check data','outline'),r.blocked?'':btn('analyze','Analyze data','primary')):''}</details>`+
+    ${r===current&&(edit||role==='A')?actions(btn('check','Check data','outline'),r.blocked?'':btn('analyze','Analyze data','primary')):''}</details>`+
     (r.blocked?'':`<h3>Phân tích mô tả · v${r.method}</h3>
     <div class="dl">${pair('Số mẫu',fmt(r.n))}${pair('RMS ch1 / ch2',fmt(r.rms)+' / '+fmt(r.rms/2))}${pair('Mã '+(r.kind==='Focus'?'focus':'stage'),'0 · 60% / 1 · 40%')}</div>
     <div><small>Tín hiệu ch1 mẫu · trục ngang theo số thứ tự mẫu</small><svg viewBox="0 0 360 56" width="100%" role="img" aria-label="Trích đoạn 120 mẫu ch1 giả lập"><path d="M0 28H360" stroke="#ddd"/><polyline points="${Array.from({length:120},(_,i)=>[i*3,28+Math.sin(i*.3)*r.rms+Math.cos(i*1.7)*3].join(',')).join(' ')}" stroke="#7352ea" fill="none" stroke-width="1.8"/></svg></div>
     ${note('Chưa xác nhận đơn vị tín hiệu, ý nghĩa mã và cơ sở thời gian. Chưa tính được thời lượng theo nhãn hay điểm.')}
     ${r.photo?note('Ảnh tham chiếu riêng · '+esc(r.photo)+' · ngày '+fullDate(r.uploaded||r.date)):''}
     ${(r.reviews||[]).map(t=>note(esc(t))).join('')}
-    ${actions(role==='S'?'':btn('format','Báo cáo','outline','file'),r===current&&['R','A'].includes(role)?btn('review','Duyệt kết quả','outline')+(r.review==='ACCEPTED'&&!r.chosen?btn('official','Chọn chính thức','primary'):''):'')}`)+
+    ${actions(btn('format','Báo cáo','outline','file'),r===current&&role==='A'?btn('review','Duyệt kết quả','outline')+(r.review==='ACCEPTED'&&!r.chosen?btn('official','Chọn chính thức','primary'):''):'')}`)+
     (r===current?current.past.map((x,i)=>btn('past-'+i,'Lịch sử · v'+x.method+' · CSV v'+x.version+' · hồ sơ r'+x.revision+' · '+qc(x),'item')).join(''):'')+
     (r===current&&role==='P'?btn('surveyFor','Khảo sát của phiên','outline','file'):'')+
     (r.reason?note('Lý do thay đổi · '+esc(r.reason)):'')+
@@ -192,7 +192,7 @@ document.addEventListener('click',e=>{
     case 'wrong':case 'locked':$('#loginError').innerHTML=note(a==='wrong'?'Thông tin sai. Chọn lại tài khoản mẫu.':'Tài khoản bị khóa. Liên hệ quản trị viên.','bad');return;
     case 'temp':return popup('Đổi mật khẩu tạm',note('Chỉ mô phỏng đổi mật khẩu và thu hồi phiên cũ. Không nhập mật khẩu thật.')+btn('login','Đổi và đăng nhập lại','primary'));
     case 'role':current=null;return setRole(arg);
-    case 'reset':surveyData.clear();seed();access=true;closed=false;logs=[];profile=1;planned=2;count=7;current=null;return setRole('P');
+    case 'reset':surveyData.clear();seed();closed=false;logs=[];profile=1;planned=2;count=7;current=null;return setRole('P');
     case 'surveys':return surveyHub(date);
     case 'surveyFor':return surveyHub(current.date);
     case 'who':person=arg;page='home';break;
@@ -241,11 +241,11 @@ document.addEventListener('click',e=>{
     case 'denyReport':return popup('Không thể xuất',note('Quyền đã thay đổi. Liên hệ quản trị viên.','bad'));
     case 'download':return download();
     case 'print':return window.print();
-    case 'members':return popup('Phân quyền',note('P01, P02 · Tài khoản cá nhân<br>P03 · Chưa có tài khoản')+note('NV2 · Duyệt và xuất cho P01<br>NV1 · Nộp cho '+(access?'P01 và ':'')+'P03')+note('ADMIN · Quản lý toàn nghiên cứu'));
+    case 'members':return popup('Phân quyền',note('P01, P02 · Tài khoản cá nhân<br>P03 · Chưa có tài khoản')+note('ADMIN · Quản lý nghiên cứu, nộp thay, duyệt và xuất báo cáo'));
     case 'publish':profile++;log('Công bố v'+profile+' cho Focus và Sleep. Bản trước đã khóa.');break;
-    case 'study':case 'access':current=null;return submitReason(a==='study'?(closed?'Mở lại nghiên cứu':'Đóng nghiên cứu'):(access?'Thu hồi quyền P01':'Phân công P01'),reason=>{
-      if(a==='study')closed=!closed;else access=!access;
-      log((a==='study'?(closed?'Đóng':'Mở lại'):(access?'Giao P01':'Thu hồi P01'))+' · '+reason);modal.close();render()
+    case 'study':current=null;return submitReason(closed?'Mở lại nghiên cứu':'Đóng nghiên cứu',reason=>{
+      closed=!closed;
+      log((closed?'Đóng':'Mở lại')+' · '+reason);modal.close();render()
     })
   }
   render()

@@ -13,7 +13,7 @@ Tài liệu gồm **40 ca kiểm thử dự kiến** theo [7 Phase](07-IMPLEMENT
 
 ## Chuẩn bị dữ liệu
 
-- **Quyền truy cập.** Dùng một nghiên cứu đang mở, một nghiên cứu đã đóng, một quản trị viên, hai tài khoản người tham gia P01 và P02, cùng P03 chưa có tài khoản. Nhân viên NV1 được nộp thay P01 và P03. NV2 được duyệt và xuất cho P01. Thay đổi từng quyền riêng lẻ theo ca thử.
+- **Quyền truy cập.** Dùng một nghiên cứu đang mở, một nghiên cứu đã đóng, một quản trị viên, hai tài khoản người tham gia P01 và P02, cùng P03 chưa có tài khoản. Quản trị viên được nộp thay, duyệt và xuất. Người tham gia chỉ xử lý dữ liệu của mình.
 - **Lịch và phiên.** Tạo ngày không có kế hoạch, ngày yêu cầu một Focus và một Sleep, ngày có hai Focus chồng giờ. Dùng thêm hai ngày giả lập có cùng phương pháp và một ngày dùng phương pháp khác để thử so sánh.
 - **Tệp đã khảo sát.** Dùng hai CSV và bốn ảnh mô tả trong [khảo sát mẫu](00-SAMPLE-DATA.md). So với [bằng chứng đã lưu](evidence/sample-profile.json) theo SHA-256. Dùng môi trường được phép truy cập dữ liệu mẫu. Dùng tệp giả lập cho kiểm thử tự động thông thường.
 - **Tệp lỗi.** Thay từng yếu tố riêng trên bản sao mẫu nhỏ. Chuẩn bị tệp rỗng, chỉ có tiêu đề, sai cấu trúc, ký tự lỗi, ô trống, số không hữu hạn, sai giờ, tệp lớn vượt giới hạn và ảnh hỏng.
@@ -43,7 +43,7 @@ Tệp có 2 cặp thời gian liền nhau bằng nhau, 1 lần qua nửa đêm v
 | --- | --- | --- |
 | KT-01 | Tuần 1. Đối chiếu tên tệp, SHA-256, cột và số dòng với bằng chứng mẫu | Nhận đúng hai cấu trúc. Nếu hash khác thì ghi nhận bộ dữ liệu mới trước khi dùng đáp án cũ |
 | KT-02 | Tuần 1. Đi qua ví dụ Sleep 29–30/10, ngày tải muộn và ảnh ứng dụng. Rà từng chỉ số với từ điển dữ liệu | Tách ngày đo, ngày ảnh và ngày nộp. Chỉ rõ dữ liệu nào còn thiếu để tính thời lượng hoặc điểm |
-| KT-03 | Tuần 2. Thử bản mẫu với P01, NV1 và quản trị viên trên hai cỡ màn hình | Mỗi vai trò tìm được tác vụ của mình. Trước khi gửi thấy rõ người được đo, ngày và loại. Lỗi có hành động khắc phục |
+| KT-03 | Tuần 2. Thử bản mẫu với P01 và quản trị viên trên hai cỡ màn hình | Mỗi vai trò tìm được tác vụ của mình. Trước khi gửi thấy rõ người được đo, ngày và loại. Lỗi có hành động khắc phục |
 | KT-04 | Tuần 2. Đối chiếu [10 hạng mục thiết kế](08-DESIGN-CHECKLIST.md), SRS, ERD và ví dụ API cho đường thành công, gửi lặp, thiếu quyền và dữ liệu lỗi | Mỗi yêu cầu có ca sử dụng, dữ liệu lưu, quyền, phản hồi và ca kiểm thử. Không có trạng thái giao diện thiếu đường xử lý |
 
 ## Phase 3 · Tài khoản và phiên đo
@@ -51,11 +51,11 @@ Tệp có 2 cặp thời gian liền nhau bằng nhau, 1 lần qua nửa đêm v
 | Mã | Thao tác | Kết quả mong đợi |
 | --- | --- | --- |
 | KT-05 | Đăng nhập sai, dùng mật khẩu tạm, đổi mật khẩu, đăng xuất rồi thử dùng lại phiên cũ | Từ chối đăng nhập sai theo cấu hình. Mật khẩu tạm chỉ cho phép thao tác tối thiểu. Phiên cũ mất hiệu lực sau khi đổi hoặc đăng xuất |
-| KT-06 | Tạo trùng mã người tham gia hoặc ghi danh hai lần trong một nghiên cứu. NV1 tạo phiên cho P03 | Từ chối bản trùng. Phiên thuộc P03, người thao tác là NV1 dù P03 không có tài khoản |
-| KT-07 | P01 sửa ID sang P02. NV1 thử đọc người ngoài phân công và thử duyệt khi chỉ được nộp | Tài nguyên ngoài phạm vi trả 404. Hành động vượt quyền trên tài nguyên nhìn thấy trả 403. Danh sách và số đếm không lộ dữ liệu khác |
+| KT-06 | Tạo trùng mã người tham gia hoặc ghi danh hai lần trong một nghiên cứu. Quản trị viên tạo phiên cho P03 | Từ chối bản trùng. Phiên thuộc P03, người thao tác là quản trị viên dù P03 không có tài khoản |
+| KT-07 | P01 sửa ID sang P02. P01 thử duyệt phiên của mình | Tài nguyên ngoài phạm vi trả 404. Hành động vượt quyền trên tài nguyên nhìn thấy trả 403. Danh sách và số đếm không lộ dữ liệu khác |
 | KT-08 | Thử tạo phiên ở DRAFT, RUNNING và CLOSED. Thử đổi trạng thái bằng sửa trực tiếp. Admin mở lại có lý do | Chỉ RUNNING nhận phiên mới. Đóng đợt giữ lịch sử, chặn ghi mới. Mở lại có lưu người, thời điểm và lý do |
 | KT-09 | Tạo hai Focus cùng ngày và Sleep qua đêm, tải vào ngày hôm sau. Thử giờ kết thúc trước giờ bắt đầu và hai người sửa cùng phiên | Lưu riêng từng phiên, mặc định gán Sleep vào ngày bắt đầu. Báo giờ sai. Lần lưu có phiên bản cũ trả 409 và không ghi đè |
-| KT-10 | Thu hồi phân công NV1 khi đang đăng nhập rồi mở lại phiên cũ, danh sách và lịch | Mất quyền trên lần truy cập kế tiếp. Nhật ký giữ người từng thao tác, quản trị viên tra được sự kiện thu hồi |
+| KT-10 | Khóa tài khoản P02 khi đang đăng nhập rồi mở lại phiên cũ, danh sách và lịch | Mất quyền trên lần truy cập kế tiếp. Nhật ký giữ người từng thao tác, quản trị viên tra được sự kiện khóa tài khoản |
 
 ## Phase 4 · Tải tệp và lưu trữ
 
@@ -87,25 +87,25 @@ Tệp có 2 cặp thời gian liền nhau bằng nhau, 1 lần qua nửa đêm v
 
 | Mã | Thao tác | Kết quả mong đợi |
 | --- | --- | --- |
-| KT-27 | NV2 chấp nhận rồi chọn kết quả. Thử hai người chọn cùng phiên bản. Sau đó ghi quyết định từ chối có lý do | Chỉ bản hợp lệ được chọn. Thao tác xung đột trả 409. Từ chối mới loại kết quả khỏi báo cáo hiện hành và giữ lịch sử quyết định |
+| KT-27 | Quản trị viên chấp nhận rồi chọn kết quả. Thử hai người chọn cùng phiên bản. Sau đó ghi quyết định từ chối có lý do | Chỉ bản hợp lệ được chọn. Thao tác xung đột trả 409. Từ chối mới loại kết quả khỏi báo cáo hiện hành và giữ lịch sử quyết định |
 | KT-28 | Nộp CSV thay thế, kiểm tra trước và sau khi chọn. Sửa giờ sau duyệt, dùng lại QC cũ rồi yêu cầu phân tích hai lần với đầu vào mới | Tải bản mới chưa tự thay bản đang dùng. Khi đổi đầu vào, kết quả cũ chỉ còn trong lịch sử. QC khác phiên bản bị từ chối. Không tạo hai lần phân tích giống nhau |
 | KT-29 | So nhiều ngày có số 0, giá trị thiếu, hai phiên chồng giờ, điều kiện âm thanh khác nhau, khác đơn vị hoặc phương pháp | Hiện từng phiên và số mẫu, tách số 0 khỏi giá trị thiếu. Không cộng trùng giờ, không trộn Focus với Sleep hoặc gộp phương pháp không tương thích |
 | KT-30 | Xuất CSV, XLSX, PDF cho cùng các lần chạy. Thử đủ chế độ xem trước, đã chọn và lịch sử. Dùng ghi chú tiếng Việt có dấu phẩy, xuống dòng và chuỗi bắt đầu bằng dấu bằng | Đúng số liệu, đơn vị, mã nguồn kết quả, lý do thiếu và nhãn duyệt. PDF đọc rõ tiếng Việt. Dữ liệu văn bản không thực thi như công thức trong bảng tính |
-| KT-31 | Cho NV2 quyền xuất thêm một người, yêu cầu báo cáo hai người rồi thu hồi một quyền khi chờ và sau khi tạo tệp. Thử tải bằng ID trực tiếp | Từ chối toàn bộ yêu cầu hoặc lượt tải khi thiếu quyền trên bất kỳ đầu vào nào. Ghi sự kiện cần truy vết, không trả báo cáo một phần |
-| KT-32 | Admin cách ly phiên gán sai khi có tác vụ chờ và báo cáo đã tạo. Mở lại bằng người tham gia và nhân viên | Phiên biến mất khỏi lịch, biểu đồ, ảnh, tệp gốc và báo cáo liên quan. Tác vụ bị hủy không ghi muộn. Admin truy được lý do và lịch sử |
+| KT-31 | Quản trị viên yêu cầu báo cáo cho P01 và P03. Lưu trữ một phiên khi chờ hoặc sau khi tạo tệp. Thử tải trực tiếp bằng tài khoản khác | Từ chối toàn bộ yêu cầu hoặc lượt tải khi thiếu quyền trên bất kỳ đầu vào nào. Ghi sự kiện cần truy vết, không trả báo cáo một phần |
+| KT-32 | Admin cách ly phiên gán sai khi có tác vụ chờ và báo cáo đã tạo. Mở lại bằng người tham gia | Phiên biến mất khỏi lịch, biểu đồ, ảnh, tệp gốc và báo cáo liên quan. Tác vụ bị hủy không ghi muộn. Admin truy được lý do và lịch sử |
 | KT-33 | Công bố cấu hình mới cho Focus trong lúc một tác vụ đang chạy. Sửa trực tiếp bản đã công bố, chọn nhầm cấu hình Sleep, thử chạy lại theo bản mới | Từ chối sửa bản đã công bố và dùng sai loại. Tác vụ cũ giữ nguyên phương pháp, bản mới tạo kết quả riêng. Không bật điểm khi chưa có phương pháp đã xác nhận |
 
 ## Phase 7 · Toàn hệ thống và nghiệm thu
 
 | Mã | Thao tác | Kết quả mong đợi |
 | --- | --- | --- |
-| KT-34 | P01 tự nộp Focus. NV1 nộp Sleep qua đêm thay P01. Sau xử lý, NV2 duyệt, chọn và xuất báo cáo | Một ngày thử nghiệm có hai phiên riêng. Đúng người được đo, người nộp, thời gian, trạng thái và nội dung xuất. P02 không xem được |
+| KT-34 | P01 tự nộp Focus. Quản trị viên nộp Sleep qua đêm thay P01. Sau xử lý, quản trị viên duyệt, chọn và xuất báo cáo | Một ngày thử nghiệm có hai phiên riêng. Đúng người được đo, người nộp, thời gian, trạng thái và nội dung xuất. P02 không xem được |
 | KT-35 | Thử trên điện thoại và máy tính. Chỉ dùng bàn phím để tạo phiên, nộp tệp, sửa lỗi và đọc kết quả. Kiểm tra trên ít nhất hai trình duyệt mục tiêu | Không mất nút chính, nhãn, dấu tiếng Việt hay thông tin người nhận. Nhìn thấy vị trí lấy nét. Hiểu lỗi và đọc số liệu mà không cần phân biệt màu |
 | KT-36 | Trên môi trường thử, cho 20 người dùng đồng thời xem lịch, danh sách và chi tiết phiên. Làm nóng 1 phút rồi đo 5 phút. Lặp lại khi đang xử lý Sleep | Báo p95 và tỷ lệ lỗi riêng cho từng API và từng lượt đo. Mục tiêu đề xuất p95 dưới 1 giây cho từng API thông tin phiên, không có lỗi máy chủ chưa giải thích |
 | KT-37 | Chạy riêng tệp Sleep mẫu qua kiểm tra, phân tích và tạo dữ liệu đồ thị ba lượt độc lập trong môi trường thử | Mỗi lượt đọc đủ 6.319.250 dòng, không hết bộ nhớ, số liệu khớp nhau. Ghi thời gian từng bước, RAM đỉnh và dung lượng phản hồi. Mục tiêu đề xuất dưới 1 GiB RAM mỗi tác vụ |
 | KT-38 | Cài mới, tạo phiên, sao lưu cả cơ sở dữ liệu và kho tệp cùng mốc. Khôi phục sang môi trường trống, thử quay về phiên bản ứng dụng trước theo hướng dẫn | Tệp khớp hash, phiên mở được, liên kết kết quả và quyền còn đúng. Ghi thời gian khôi phục và mọi bước cần can thiệp |
 | KT-39 | Kiểm tra yêu cầu thay đổi thiếu mã chống giả mạo, truy cập tệp ngoài quyền, nhật ký lỗi và cấu hình môi trường | Từ chối thao tác trái phép, kho tệp không công khai. Nhật ký không lộ mật khẩu, mã phiên đăng nhập hay nội dung CSV. Truy được người thực hiện và thời điểm |
-| KT-40 | Người đại diện từng vai trò tự làm kịch bản nghiệm thu bên dưới. Ghi bước cần trợ giúp, lỗi, quyết định và chạy lại sau sửa | Ba vai trò hoàn thành nhiệm vụ, giải thích được trạng thái và kết quả, có biên bản nghiệm thu cùng danh sách giới hạn |
+| KT-40 | Người đại diện từng vai trò tự làm kịch bản nghiệm thu bên dưới. Ghi bước cần trợ giúp, lỗi, quyết định và chạy lại sau sửa | Hai vai trò hoàn thành nhiệm vụ, giải thích được trạng thái và kết quả, có biên bản nghiệm thu cùng danh sách giới hạn |
 
 Hai mục tiêu KT-36 và KT-37 lấy từ [SRS](01-SRS.md). Ghi cấu hình máy, phiên bản phần mềm, quy mô dữ liệu, cách đo RAM và số yêu cầu trong mỗi lượt. Với KT-37, bảo đảm mỗi lượt thực sự xử lý tệp bằng cách khởi tạo môi trường thử độc lập. Thời gian xử lý và khôi phục được đo để lập mốc đối chiếu, hiện chưa có hạn cam kết.
 
@@ -125,8 +125,9 @@ Hai mục tiêu KT-36 và KT-37 lấy từ [SRS](01-SRS.md). Ghi cấu hình má
 ## Nghiệm thu với người dùng
 
 1. **Người tham gia** tự chọn ngày, tải Focus, đọc cảnh báo và phân biệt số 0 với chỉ số chưa tính được. Đóng trình duyệt rồi tìm lại phiên.
-2. **Nhân viên** chọn đúng người, nộp Sleep qua đêm, tiếp tục khi mất mạng và xử lý một tệp lỗi. Dùng tài khoản có quyền duyệt để chọn kết quả, so sánh hai ngày và xuất báo cáo.
-3. **Quản trị viên** thiết lập nghiên cứu, giao quyền, đặt lịch, thu hồi quyền và cách ly một phiên thử gán sai. Kiểm tra lại lịch sử thao tác.
+2. **Quản trị viên** thiết lập nghiên cứu, đặt lịch, chọn người và nộp Sleep qua đêm. Thử tải tiếp, xử lý tệp lỗi, duyệt, so sánh và xuất. Khóa tài khoản thử, cách ly phiên gán sai và tra nhật ký.
+
+Ghi phản hồi thực tế vào [biên bản KT-40](phase-7/NGHIEM-THU.md). Xem [kết quả kiểm thử kỹ thuật](16-PHASE-7.md).
 
 ### Mẫu ghi nhận mỗi lượt thử
 
@@ -141,7 +142,7 @@ Dùng các trạng thái **Chưa chạy**, **Đạt**, **Không đạt** và **B
 
 - [ ] Đã ghi kết quả cho toàn bộ 40 ca. Các yêu cầu bắt buộc có bằng chứng đạt và không còn ca bị chặn ảnh hưởng đến luồng chính.
 - [ ] Không còn lỗi gây lộ dữ liệu, gán sai người, mất tệp, tính sai chỉ số hoặc xuất nhầm kết quả. Lỗi còn lại phải có người phụ trách, tác động và phương án xử lý được ghi nhận.
-- [ ] Có số đo hiệu năng đối chiếu mục tiêu, biên bản phục hồi và biên bản dùng thử của ba vai trò. Mọi sai lệch còn lại được xử lý hoặc ghi rõ trong quyết định nghiệm thu.
+- [ ] Có số đo hiệu năng đối chiếu mục tiêu, biên bản phục hồi và biên bản dùng thử của hai vai trò. Mọi sai lệch còn lại được xử lý hoặc ghi rõ trong quyết định nghiệm thu.
 - [ ] Phạm vi dùng dữ liệu thực, người được xem kết quả, thời hạn lưu và cách xóa được đơn vị thử nghiệm xác nhận trước khi dùng dữ liệu của người tham gia trong vận hành.
 
 Nếu bổ sung điểm chuyên biệt, phải thêm ca đối chiếu độc lập trên bộ chuẩn, gồm nhãn chưa biết, khoảng mất tín hiệu, ranh giới trạng thái và sai số cho phép của từng chỉ số. Các ca trên chỉ nghiệm thu bản phân tích mô tả và cách thông báo khi thiếu thông tin.

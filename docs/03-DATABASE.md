@@ -11,8 +11,6 @@ erDiagram
   STUDIES ||--o{ STUDY_ANALYSIS_POLICIES : configures
   ANALYSIS_PROFILES ||--o{ STUDY_ANALYSIS_POLICIES : selects
   PARTICIPANTS ||--o{ STUDY_PARTICIPANTS : joins
-  STUDY_PARTICIPANTS ||--o{ STAFF_ASSIGNMENTS : authorizes
-  USERS ||--o{ STAFF_ASSIGNMENTS : assigned
   STUDY_PARTICIPANTS ||--o{ EXPECTED_SESSIONS : schedules
   STUDY_PARTICIPANTS ||--o{ SESSIONS : records
   SESSIONS ||--|{ SESSION_REVISIONS : describes
@@ -45,17 +43,16 @@ Các bảng quy ước có UUID PK, created_at/created_by; bảng có thể sử
 
 | Bảng | Trường chính và ràng buộc |
 | --- | --- |
-| users | username/email unique chuẩn hóa, password_hash, role ADMIN/STAFF/PARTICIPANT, active, must_change_password |
+| users | username/email unique chuẩn hóa, password_hash, role ADMIN/PARTICIPANT cho tài khoản hoạt động, active, must_change_password |
 | participants | participant_code unique, linked_user_id nullable unique, active; không bắt buộc tài khoản |
 | studies | code unique, name, description, status DRAFT/RUNNING/CLOSED, default_timezone |
 | study_analysis_policies | study_id, session_type, default_profile_id, auto_analyze; unique(study_id, session_type), profile phải đúng loại và PUBLISHED |
 | study_participants | study_id, participant_id, active, schedule_version; unique(study_id, participant_id) |
-| staff_assignments | study_participant_id, staff_user_id, can_upload, can_review, can_export, granted_at, revoked_at nullable; một phân công hiện hành mỗi cặp |
 | expected_sessions | study_participant_id, experiment_date, session_type, expected_count; unique theo người/ngày/loại; expected_count > 0 |
 | auth_sessions | user_id, hashed_token, expires_at, revoked_at nullable; không lưu token thô |
 | idempotency_records | user_id, route, key, request_hash, state, resource_type/id nullable, expires_at; unique(user_id, route, key) |
 
-Participant tài khoản chỉ truy cập `linked_user_id` của mình. Staff cần assignment chưa bị thu hồi và quyền hành động tương ứng. Admin có quyền vận hành nhưng truy cập/xuất vẫn có audit. Không lưu dữ liệu nhận dạng riêng nếu không phục vụ quy trình; nếu cần, tách vùng truy cập hạn chế khỏi mã dùng trong export phân tích.
+Participant tài khoản chỉ truy cập `linked_user_id` của mình. Migration 007 thu hồi mọi phân công cũ, giữ liên kết lịch sử và chặn kích hoạt lại vai trò đã ngừng dùng. Admin có quyền vận hành nhưng truy cập/xuất vẫn có audit. Không lưu dữ liệu nhận dạng riêng nếu không phục vụ quy trình; nếu cần, tách vùng truy cập hạn chế khỏi mã dùng trong export phân tích.
 
 idempotency_records kiểm tra cùng key khác payload và truy xuất lại tài nguyên đã tạo khi client mất phản hồi. Không cache kết quả để bỏ qua kiểm tra quyền hiện hành. Record IN_PROGRESS được reconcile theo tài nguyên/transaction trước khi cho retry; TTL mặc định đề xuất 24 giờ.
 
@@ -113,7 +110,7 @@ Nếu một metric có status AVAILABLE thì có giá trị và đơn vị khi p
 - Publish kết quả bằng compare-and-swap run_id + lease_owner + attempt_no. Attempt hết lease không được ghi đè attempt mới.
 - Upload complete idempotent theo user/session/key; DB và object store không có transaction chung nên cần reconciliation cho COMPLETING, object mồ côi và multipart hết hạn.
 - Metadata PATCH yêu cầu version; giữ revision cũ. Các run đã enqueue gắn revision cụ thể, không đọc cấu hình phiên hiện hành giữa chừng.
-- Audit, private file access và quyền participant/staff áp dụng cả join từ run/artifact/file trở về session. Không cấp quyền chỉ vì user từng upload file.
-- Quarantine khóa session, thu hồi lease/hủy run QUEUED/RUNNING có input thuộc phiên và mọi export đang chờ/chạy có chứa phiên; admin vẫn đọc lịch sử để xử lý. Run SUCCEEDED cũ không bị sửa nội dung nhưng không được chia sẻ/tải theo quyền participant/staff. Worker kiểm tra quarantine trước commit để không công bố kết quả sau lệnh cách ly.
+- Audit, private file access và quyền participant áp dụng cả join từ run/artifact/file trở về session. Không cấp quyền chỉ vì user từng upload file.
+- Quarantine khóa session, thu hồi lease/hủy run QUEUED/RUNNING có input thuộc phiên và mọi export đang chờ/chạy có chứa phiên; admin vẫn đọc lịch sử để xử lý. Run SUCCEEDED cũ không bị sửa nội dung nhưng không được chia sẻ/tải theo quyền participant. Worker kiểm tra quarantine trước commit để không công bố kết quả sau lệnh cách ly.
 
 [Bản vật lý PostgreSQL](phase-2/schema.sql) và [ca kiểm tra](phase-2/check.sql) dùng để thử trên schema trống. Khi tạo migration ở Phase 3, giữ các khóa cùng phiên và áp dụng [giao dịch dịch vụ](10-PHASE-2.md) cho quyền, trạng thái, JSON và ghi đồng thời. UUID không thay thế phân quyền.

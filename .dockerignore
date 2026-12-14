@@ -6,5 +6,8 @@ server/**/__pycache__
 !web/
 !web/*.json
 !web/*.jsx
+!web/*.js
 !web/*.html
 !web/*.css
+web/node_modules/
+web/dist/

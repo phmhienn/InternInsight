@@ -1,6 +1,6 @@
 # Thu thập và phân tích theo người, đêm và phiên thử nghiệm
 
-**Đối chiếu ngày 14/12/2026.** Đề xuất mỗi người có một hồ sơ cho mỗi đêm thử nghiệm trong nghiên cứu. Một đêm có thể có nhiều phiên Focus, Sleep hoặc chỉ có một loại. Người tham gia điền phiếu trước, thực hiện bài đo, điền phiếu sau. Nhân viên có thể nộp tệp thay. Nếu thiếu một phần, hệ thống vẫn lưu các phần còn lại và chỉ tính chỉ số đủ dữ liệu.
+**Đối chiếu ngày 14/12/2026.** Đề xuất mỗi người có một hồ sơ cho mỗi đêm thử nghiệm trong nghiên cứu. Một đêm có thể có nhiều phiên Focus, Sleep hoặc chỉ có một loại. Người tham gia điền phiếu trước, thực hiện bài đo, điền phiếu sau. Quản trị viên có thể nộp tệp thay. Nếu thiếu một phần, hệ thống vẫn lưu các phần còn lại và chỉ tính chỉ số đủ dữ liệu.
 
 [Mở bản mẫu](../prototype/index.html) → **Khảo sát**. Xem thêm [quy trình phân tích tín hiệu](06-ANALYSIS.md) và [công cụ tính lại các bảng dưới đây](../tools/audit_utt.py).
 
@@ -88,7 +88,7 @@ Cả tám khoảng đều chứa 0. Với mẫu hiện tại, chưa đủ cơ s�
 
 **Quy tắc ghép**
 
-- Dữ liệu mới ưu tiên liên kết bằng ID trong phiếu mở từ màn hình phiên. Người không có tài khoản có thể dùng mã một lần giới hạn đúng người, phiên và loại phiếu. Nhân viên nộp tệp thay không được mặc nhiên trả lời thay. Nếu có quy trình nhập hộ đã duyệt, ghi riêng người trả lời, người nhập và nguồn.
+- Dữ liệu mới ưu tiên liên kết bằng ID trong phiếu mở từ màn hình phiên. Người không có tài khoản có thể dùng mã một lần giới hạn đúng người, phiên và loại phiếu. Quản trị viên nộp tệp thay không được trả lời thay. Nếu có quy trình nhập hộ đã duyệt, ghi riêng người trả lời, người nhập và nguồn.
 - Dữ liệu cũ dùng mã đã đối chiếu + nghiên cứu + số đêm, đối chiếu mốc giờ thực tế. Không lấy tên, số dòng hay ngày nộp làm khóa duy nhất. Bảo lưu dòng nguồn, phương pháp, mức tin cậy và lý do sửa.
 - Trước buổi chọn phiếu gần nhất không sau giờ bắt đầu, cách tối đa 6 giờ theo UTT. Ghép độc lập từng bài. Có thể dùng lại cùng phiếu nếu cả hai thỏa. Nếu có phiếu mới hơn giữa hai bài thì ưu tiên bản mới hơn cho bài sau. Giữ cả hai thời điểm và độ trễ.
 - Sau Focus, dữ liệu cũ xét cửa sổ −2 đến +240 phút so với kết thúc như UTT. Sai lệch âm, thiếu giờ, chỉ khớp câu trả lời hoặc nhiều ứng viên cần kiểm tra. Sau Sleep ưu tiên giờ thức Q6 khớp mốc ghi trong 2 phút, kiểm tra giờ nộp và Q8 khi mốc ghi có thể là giờ nộp. Không tự gán một phiếu sau cho hai phiên. Dữ liệu chưa ghép được vẫn lưu.

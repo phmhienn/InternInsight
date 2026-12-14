@@ -2,6 +2,8 @@
 
 Phạm vi gồm [bản mẫu cục bộ](../../prototype/index.html), [thiết kế TK-03 đến TK-10](../10-PHASE-2.md), DDL và hợp đồng. Codex chạy kiểm tra kỹ thuật trên dữ liệu giả lập. Chưa có buổi thử độc lập và chữ ký duyệt của đại diện người tham gia, nhân viên hay quản trị. Chưa đo hiệu năng, triển khai máy chủ hoặc nghiệm thu phân tích trên dữ liệu thật.
 
+> Biên bản lịch sử. Giao diện mẫu đã chuyển về hai vai trò trong [Phase 7](../16-PHASE-7.md). Các lượt thử trước đây không thay thế nghiệm thu người dùng hiện tại.
+
 ## KT-03 · Đi thử theo vai trò
 
 Cùng kịch bản trên trình duyệt ở hai vùng hiển thị. Khôi phục dữ liệu mẫu đầu mỗi lượt. Không tải lại trang giữa các bước. Ngày mặc định là 14/12/2026.

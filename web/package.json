@@ -1,9 +1,18 @@
 {
   "name": "pulselab-web",
   "private": true,
-  "version": "0.3.0",
+  "version": "0.7.1",
   "type": "module",
-  "scripts": {"build":"vite build"},
-  "dependencies":{"react":"^19.2.0","react-dom":"^19.2.0","lucide-react":"^0.577.0"},
-  "devDependencies":{"vite":"^7.3.0"}
+  "scripts": {
+    "build": "vite build"
+  },
+  "dependencies": {
+    "@noble/hashes": "^2.5.0",
+    "lucide-react": "^0.577.0",
+    "react": "^19.2.0",
+    "react-dom": "^19.2.0"
+  },
+  "devDependencies": {
+    "vite": "^7.3.0"
+  }
 }

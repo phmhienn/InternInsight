@@ -2,23 +2,22 @@
 
 ## 1. Tác nhân và phạm vi
 
-Người tham gia tự nộp dữ liệu của mình; nhân viên thao tác cho người được phân công theo các quyền upload/review/export; admin cấp tài khoản, quản lý nghiên cứu và cấu hình phương pháp. Worker là thành phần thực hiện tác vụ nền, không phải người được cấp quyền xem dữ liệu qua giao diện.
+Người tham gia tự nộp và điền khảo sát của mình. Quản trị viên nộp thay, duyệt, xuất, cấp tài khoản và quản lý nghiên cứu. Worker là thành phần thực hiện tác vụ nền, không phải người được cấp quyền xem dữ liệu qua giao diện.
 
 ```mermaid
 flowchart LR
   P[Người tham gia] --> C(Tạo phiên và khai báo điều kiện)
-  S[Nhân viên thử nghiệm] --> C
+  A[Quản trị viên] --> C
   P --> U(Upload CSV và ảnh)
-  S --> U
+  A --> U
   P --> R(Xem QC và kết quả của mình)
-  S --> R
-  S --> V(Review và chọn kết quả)
-  S --> E(So sánh và xuất theo quyền)
+  A --> R
+  A --> V(Review và chọn kết quả)
+  A --> E(So sánh và xuất theo quyền)
   P --> E
-  A[Admin] --> M(Tài khoản, phân công và lịch)
+  A --> M(Tài khoản, ghi danh và lịch)
   A --> F(Publish profile và chính sách)
   A --> Q(Cách ly dữ liệu và xem audit)
-  A --> V
   U --> W(Check và Analyze tự động)
   W --> R
 ```
@@ -30,16 +29,16 @@ Sơ đồ Mermaid thể hiện quan hệ tác nhân–chức năng, không dùng
 | ID | Tên | Tác nhân chính | Kết quả |
 | --- | --- | --- | --- |
 | UC-01 | Đăng nhập và đổi mật khẩu | Tất cả | Phiên hợp lệ; khóa/đổi mật khẩu thu hồi phiên |
-| UC-02 | Tạo người tham gia và phân công | Admin | Enrollment và quyền nhân viên rõ ràng |
+| UC-02 | Tạo hồ sơ và ghi danh | Admin | Ghi danh đúng nghiên cứu |
 | UC-03 | Thiết lập nghiên cứu và lịch ngày | Admin | Đợt RUNNING, số phiên kỳ vọng theo ngày/loại |
-| UC-04 | Tạo phiên và metadata | Người tham gia/nhân viên | Session và revision đầu, uploader chưa bị nhầm với participant |
-| UC-05 | Upload và tiếp tục khi mất mạng | Người tham gia/nhân viên | Object hoàn chỉnh, dataset VERIFYING và QC job |
-| UC-06 | Bổ sung metadata hoặc bản CSV mới | Người tham gia/nhân viên | Input mới, giữ bản cũ và đánh dấu kết quả stale |
+| UC-04 | Tạo phiên và metadata | Người tham gia/quản trị viên | Session và revision đầu, uploader chưa bị nhầm với participant |
+| UC-05 | Upload và tiếp tục khi mất mạng | Người tham gia/quản trị viên | Object hoàn chỉnh, dataset VERIFYING và QC job |
+| UC-06 | Bổ sung metadata hoặc bản CSV mới | Người tham gia/quản trị viên | Input mới, giữ bản cũ và đánh dấu kết quả stale |
 | UC-07 | Check data | Worker; người dùng yêu cầu lại | QC report có findings và capabilities |
 | UC-08 | Analyze data và retry | Worker; người dùng có quyền | Metric/artifact theo phiên bản, không bịa chỉ số thiếu |
-| UC-09 | Xem kết quả theo ngày/phiên | Người tham gia/nhân viên | Preview hoặc kết quả được chọn, ghi rõ review |
+| UC-09 | Xem kết quả theo ngày/phiên | Người tham gia/quản trị viên | Preview hoặc kết quả được chọn, ghi rõ review |
 | UC-10 | So sánh phiên/ngày | Người có quyền xem | Chỉ số tương thích, dữ liệu thiếu tách biệt |
-| UC-11 | Review và chọn kết quả | Nhân viên có quyền review/admin | Quyết định bất biến, selection chính thức |
+| UC-11 | Review và chọn kết quả | Quản trị viên | Quyết định bất biến, selection chính thức |
 | UC-12 | Xuất báo cáo | Người có quyền export | Tệp gắn runId và trạng thái review/historical |
 | UC-13 | Thu hồi quyền và kiểm tra audit | Admin | Chặn truy cập mới, giữ lịch sử thao tác |
 | UC-14 | Cấu hình và publish phương pháp | Admin | Profile PUBLISHED bất biến cho Focus/Sleep |
@@ -89,7 +88,7 @@ Hậu điều kiện: kết quả xem được khi trình duyệt đã đóng/m�
 
 ### UC-11 Review và chọn kết quả
 
-Tiền điều kiện: run ANALYSIS SUCCEEDED; nhân viên có canReview hoặc admin; session không quarantined.
+Tiền điều kiện: run ANALYSIS SUCCEEDED; quản trị viên; session không quarantined.
 
 Luồng chính: xem QC, metric không khả dụng, dataset/hash/revision/profile → ghi ACCEPTED hoặc REJECTED có lý do → nếu ACCEPTED và đúng input hiện hành thì chọn làm kết quả phiên → audit.
 
@@ -140,16 +139,16 @@ stateDiagram-v2
 
 QC verdict PASS/WARN/BLOCKED khác job status. Run QC SUCCEEDED có thể mang verdict BLOCKED. Run ANALYSIS SUCCEEDED có thể chứa một số metric NOT_COMPUTABLE; báo cáo phải hiển thị lý do, không gọi đó là pipeline thất bại.
 
-Review quyết định theo lịch sử append-only: UNREVIEWED → ACCEPTED/REJECTED, sau đó có thể thêm quyết định thay thế. Selection chỉ hợp lệ khi review mới nhất ACCEPTED, dataset/revision hiện hành khớp, session không archived/quarantined. Archive loại khỏi lịch/xu hướng hiện hành nhưng vẫn cho đọc lịch sử; quarantine chỉ admin xem và chặn mọi kênh chia sẻ cho participant/staff.
+Review quyết định theo lịch sử append-only: UNREVIEWED → ACCEPTED/REJECTED, sau đó có thể thêm quyết định thay thế. Selection chỉ hợp lệ khi review mới nhất ACCEPTED, dataset/revision hiện hành khớp, session không archived/quarantined. Archive loại khỏi lịch/xu hướng hiện hành nhưng vẫn cho đọc lịch sử; quarantine chỉ admin xem và chặn mọi kênh chia sẻ cho participant.
 
 ## 6. Các kiểm thử xuyên suốt khi triển khai
 
-1. Participant tự upload Focus; nhân viên upload Sleep thay cùng người; lịch đúng người và ngày bắt đầu, kể cả qua đêm.
+1. Participant tự upload Focus; quản trị viên upload Sleep thay cùng người; lịch đúng người và ngày bắt đầu, kể cả qua đêm.
 2. Ngắt mạng ở giữa file lớn rồi resume; complete hai lần chỉ có một dataset/run tương ứng.
 3. QC cấu trúc hợp lệ nhưng thiếu mapping: tự có thống kê raw, score null kèm lý do.
 4. Chọn CSV mới hoặc sửa giờ: run/review cũ giữ nguyên, selection stale, không trộn vào xu hướng mới.
 5. Worker mất lease/retry: chỉ một attempt commit kết quả, artifacts không bị ghi đè.
-6. Thu hồi assignment hoặc quarantine phiên: API, signal, reference, raw download và export đều chặn truy cập.
+6. Khóa tài khoản hoặc quarantine phiên: API, signal, reference, raw download và export đều chặn truy cập.
 7. Review ACCEPTED rồi REJECTED: báo cáo hiện hành ngừng dùng selection; tệp lịch sử giữ nội dung và nhãn snapshot, tải lại vẫn kiểm tra quyền.
 
 Xem quy tắc chi tiết trong [SRS](01-SRS.md) và định nghĩa metric trong [phân tích dữ liệu](06-ANALYSIS.md). Các kiểm thử trên là kế hoạch nghiệm thu, chưa là kết quả kiểm thử của website.

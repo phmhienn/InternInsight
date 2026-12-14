@@ -1,0 +1,115 @@
+.filePanel,
+.fileCard {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+  overflow-wrap: anywhere;
+}
+.filePanel {
+  margin-top: 14px;
+}
+.filePanel h3,
+.download,
+.chosenFile {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+.filePanel h3 {
+  margin-top: 9px;
+}
+.filePanel .split > * {
+  min-width: 0;
+}
+.filePanel form {
+  margin-top: 0;
+  gap: 12px;
+}
+.fileHeading {
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--line);
+}
+.fileCard {
+  padding: 14px;
+  border-radius: 12px;
+  border: 1px solid var(--line);
+  font-size: 0.91rem;
+  gap: 6px;
+}
+.fileCard.current {
+  background: #f2fcfa;
+  border-color: #a8ded6;
+}
+.chosenFile {
+  color: #086b61;
+  font-weight: 600;
+}
+.fileCard summary,
+.fileCard code {
+  font-size: 0.8rem;
+  color: var(--sub);
+}
+.fileCard summary {
+  cursor: pointer;
+}
+.fileCard code {
+  user-select: all;
+  word-break: break-all;
+}
+.filePanel .download {
+  color: var(--p);
+  font-weight: 600;
+  text-decoration: none;
+  min-height: 38px;
+}
+.download:hover {
+  text-decoration: underline;
+}
+.picker {
+  border: 1.5px dashed #aa99e6;
+  border-radius: 14px;
+  text-align: center;
+  justify-items: center;
+  background: #f7f6ff;
+  color: var(--p);
+  position: relative;
+  padding: 20px 12px;
+}
+.picker:hover,
+.picker:focus-within {
+  outline: 2px solid var(--p);
+  background: #f1f0ff;
+}
+.picker input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  cursor: pointer;
+}
+.picker strong {
+  max-width: 100%;
+}
+.filePanel progress {
+  display: block;
+  width: 100%;
+  margin: 6px 0;
+  accent-color: var(--p);
+}
+.refFields {
+  display: grid;
+  grid-template-columns: 2fr 1fr 1fr;
+  gap: 10px;
+}
+.filePanel .failed {
+  color: #9c1c36;
+}
+@media (max-width: 480px) {
+  .refFields {
+    grid-template-columns: 1fr 1fr;
+  }
+  .refFields label:first-child {
+    grid-column: 1/-1;
+  }
+}

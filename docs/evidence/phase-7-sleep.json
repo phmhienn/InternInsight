@@ -1,0 +1,166 @@
+[
+  {
+    "kind": "SLEEP",
+    "counts": {
+      "dataRows": 6319250,
+      "equalAdjacentTimestamps": 4447410,
+      "adjacentIdenticalRows": 485,
+      "midnightCandidates": 1,
+      "backwardSteps": 0,
+      "invalidTimes": 0,
+      "largestForwardGapMs": 582
+    },
+    "labelCounts": {
+      "-1": 77174,
+      "0": 226500,
+      "2": 3456250,
+      "3": 751000,
+      "1": 1808326
+    },
+    "qcSeconds": 63.174,
+    "analysisSeconds": 32.466,
+    "graphSeconds": 0.361,
+    "peakRSSMiB": 202.2,
+    "maxGraphBytes": [
+      581152,
+      581345
+    ],
+    "sha256": "f0d52f3097a3b259a504533f6878864d046055c3c046ba0037cea4b43c858ca1",
+    "signalBytes": 101108000,
+    "channelStatistics": {
+      "ch1_min": -393.2222915566649,
+      "ch1_max": 393.1982911726588,
+      "ch1_mean": 2.398044461206509e-05,
+      "ch1_std": 3.487537721484262,
+      "ch1_rms": 3.487537721566707,
+      "ch2_min": -302.23683578937266,
+      "ch2_max": 208.61133778140453,
+      "ch2_mean": -6.865228330815537e-05,
+      "ch2_std": 3.6810742767074167,
+      "ch2_rms": 3.6810742773476
+    }
+  },
+  {
+    "kind": "SLEEP",
+    "counts": {
+      "dataRows": 6319250,
+      "equalAdjacentTimestamps": 4447410,
+      "adjacentIdenticalRows": 485,
+      "midnightCandidates": 1,
+      "backwardSteps": 0,
+      "invalidTimes": 0,
+      "largestForwardGapMs": 582
+    },
+    "labelCounts": {
+      "-1": 77174,
+      "0": 226500,
+      "2": 3456250,
+      "3": 751000,
+      "1": 1808326
+    },
+    "qcSeconds": 54.29,
+    "analysisSeconds": 50.272,
+    "graphSeconds": 0.294,
+    "peakRSSMiB": 202.7,
+    "maxGraphBytes": [
+      581152,
+      581345
+    ],
+    "sha256": "f0d52f3097a3b259a504533f6878864d046055c3c046ba0037cea4b43c858ca1",
+    "signalBytes": 101108000,
+    "channelStatistics": {
+      "ch1_min": -393.2222915566649,
+      "ch1_max": 393.1982911726588,
+      "ch1_mean": 2.398044461206509e-05,
+      "ch1_std": 3.487537721484262,
+      "ch1_rms": 3.487537721566707,
+      "ch2_min": -302.23683578937266,
+      "ch2_max": 208.61133778140453,
+      "ch2_mean": -6.865228330815537e-05,
+      "ch2_std": 3.6810742767074167,
+      "ch2_rms": 3.6810742773476
+    }
+  },
+  {
+    "kind": "SLEEP",
+    "counts": {
+      "dataRows": 6319250,
+      "equalAdjacentTimestamps": 4447410,
+      "adjacentIdenticalRows": 485,
+      "midnightCandidates": 1,
+      "backwardSteps": 0,
+      "invalidTimes": 0,
+      "largestForwardGapMs": 582
+    },
+    "labelCounts": {
+      "-1": 77174,
+      "0": 226500,
+      "2": 3456250,
+      "3": 751000,
+      "1": 1808326
+    },
+    "qcSeconds": 70.954,
+    "analysisSeconds": 24.485,
+    "graphSeconds": 0.342,
+    "peakRSSMiB": 203.1,
+    "maxGraphBytes": [
+      581152,
+      581345
+    ],
+    "sha256": "f0d52f3097a3b259a504533f6878864d046055c3c046ba0037cea4b43c858ca1",
+    "signalBytes": 101108000,
+    "channelStatistics": {
+      "ch1_min": -393.2222915566649,
+      "ch1_max": 393.1982911726588,
+      "ch1_mean": 2.398044461206509e-05,
+      "ch1_std": 3.487537721484262,
+      "ch1_rms": 3.487537721566707,
+      "ch2_min": -302.23683578937266,
+      "ch2_max": 208.61133778140453,
+      "ch2_mean": -6.865228330815537e-05,
+      "ch2_std": 3.6810742767074167,
+      "ch2_rms": 3.6810742773476
+    }
+  },
+  {
+    "kind": "SLEEP",
+    "counts": {
+      "dataRows": 6319250,
+      "equalAdjacentTimestamps": 4447410,
+      "adjacentIdenticalRows": 485,
+      "midnightCandidates": 1,
+      "backwardSteps": 0,
+      "invalidTimes": 0,
+      "largestForwardGapMs": 582
+    },
+    "labelCounts": {
+      "-1": 77174,
+      "0": 226500,
+      "2": 3456250,
+      "3": 751000,
+      "1": 1808326
+    },
+    "qcSeconds": 54.255,
+    "analysisSeconds": 22.153,
+    "graphSeconds": 0.271,
+    "peakRSSMiB": 203.3,
+    "maxGraphBytes": [
+      581152,
+      581345
+    ],
+    "sha256": "f0d52f3097a3b259a504533f6878864d046055c3c046ba0037cea4b43c858ca1",
+    "signalBytes": 101108000,
+    "channelStatistics": {
+      "ch1_min": -393.2222915566649,
+      "ch1_max": 393.1982911726588,
+      "ch1_mean": 2.398044461206509e-05,
+      "ch1_std": 3.487537721484262,
+      "ch1_rms": 3.487537721566707,
+      "ch2_min": -302.23683578937266,
+      "ch2_max": 208.61133778140453,
+      "ch2_mean": -6.865228330815537e-05,
+      "ch2_std": 3.6810742767074167,
+      "ch2_rms": 3.6810742773476
+    }
+  }
+]

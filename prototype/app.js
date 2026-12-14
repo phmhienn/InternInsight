@@ -27,15 +27,15 @@ const options=(rows,v)=>rows.map(pair=>{const [k,t]=Array.isArray(pair)?pair:[pa
 const select=(id,name,rows,v)=>`<select id="${id}" name="${id}" aria-label="${name}">${options(rows,v)}</select>`;
 const badge=(t,c)=>`<span class="chip ${c}">${t}</span>`;
 const nice = name => name==='Sleep'?'Giấc ngủ':'Tập trung';
-const roles = {P:['Minh Anh','Người tham gia','MA'],S:['Hà Linh','Nhân viên · NV1','HL'],R:['An Bình','Duyệt viên · NV2','AB'],A:['Hoàng Nam','Quản trị viên','HN']};
+const roles = {P:['Minh Anh','Người tham gia','MA'],A:['Hoàng Nam','Quản trị viên','HN']};
 const names={P01:'Minh Anh',P02:'Tuấn Minh',P03:'Thu Hà'};
 const navs={home:['Tổng quan','home'],list:['Phiên đo','calendar'],compare:['So sánh','compare'],report:['Báo cáo','file'],admin:['Quản trị','team']};
 const conditions=['Có âm thanh','Không có âm thanh','Chưa biết'];
-let role='P', person='P01', page='home', date=today, month=today.slice(0,7), count=7, filter='Tất cả', rows=[], current, selected, draft, timer, toastTimer, closed=false, access=true, profile=1, logs=[], planned=2;
+let role='P', person='P01', page='home', date=today, month=today.slice(0,7), count=7, filter='Tất cả', rows=[], current, selected, draft, timer, toastTimer, closed=false, profile=1, logs=[], planned=2;
 let counter=0;
-const visible=()=>role==='P'||role==='R'?['P01']:role==='S'?(access?['P01','P03']:['P03']):Object.keys(names);
+const visible=()=>role==='P'?['P01']:Object.keys(names);
 const records=()=>rows.filter(r=>r.person===person&&!r.hidden&&visible().includes(person));
-const canEdit=()=>!closed && role!=='R' && (role!=='S'||visible().includes(person));
+const canEdit=()=>!closed && visible().includes(person);
 const official=r=>r.chosen && r.review==='ACCEPTED'&&!r.blocked&&!r.hidden;
 function seed(){
   rows=[];counter=0;
@@ -47,7 +47,7 @@ function seed(){
       const waiting=j===14||j===13&&i===0;
       const r={id:++counter,person:p,kind,date:day(j),time:i?'14:20':'22:45',end:i?'14:31':'05:52',overnight:!i,
         name:`2026-12-${String(j).padStart(2,'0')}_${kind.toLowerCase()}_raw.csv`,n:i?156000+j*50:6300000+j*1250,
-        rms:series[1-i][j-1],sound:conditions[j%2],review:waiting?'UNREVIEWED':'ACCEPTED',chosen:!waiting,version:1,revision:1,method:1,by:i&&p!=='P03'?p:'NV1',past:[],note:'',warn:j===13&&!i};
+        rms:series[1-i][j-1],sound:conditions[j%2],review:waiting?'UNREVIEWED':'ACCEPTED',chosen:!waiting,version:1,revision:1,method:1,by:i&&p!=='P03'?p:'ADMIN',past:[],note:'',warn:j===13&&!i};
       rows.push(r);
     }
   }
@@ -88,14 +88,13 @@ function chart(data){
 }
 function render(){
   const [name,title,initials]=roles[role];
-  const nav=role==='A'?['admin','home','list','compare','report']:['S','R'].includes(role)?['people','home','list','compare','report']:['home','list','compare','report'];
-  if(role==='S')nav.splice(nav.indexOf('report'),1);
+  const nav=role==='A'?['admin','people','home','list','compare','report']:['home','list','compare','report'];
   navs.people=['Người tham gia','team'];
   bar.innerHTML=`<button class="brand" data-act="${nav[0]}"><span class="logo">${icon('wave',28)}</span>PulseLab</button><nav aria-label="Điều hướng">${nav.map(k=>btn(k,navs[k][0],page===k?'active':'',navs[k][1],page===k?'aria-current="page"':'')).join('')}</nav><button class="person" data-act="account"><span class="avatar">${initials}</span><span>${name}<small>${title}</small></span>${icon('down',16)}</button>`;
   const data=records().sort((a,b)=>b.date.localeCompare(a.date)||b.time.localeCompare(a.time));
   const people=role!=='P'?select('person','Người tham gia',visible().map(k=>[k,k+' · '+names[k]]),person):'';
   const surveyButton=role==='P'&&page==='home'?btn('surveys','Khảo sát','outline','file'):'';
-  const controls=page==='admin'||page==='people'?'':people+surveyButton+(role!=='R'&&(page==='home'||page==='list')?btn('new','Tạo phiên đo','primary','add',canEdit()?'':'disabled'):'');
+  const controls=page==='admin'||page==='people'?'':people+surveyButton+((page==='home'||page==='list')?btn('new','Tạo phiên đo','primary','add',canEdit()?'':'disabled'):'');
   const subtitle=page==='admin'?'Quản lý nghiên cứu và quyền truy cập':page==='people'?'Chọn người để xem các phiên được giao':`Nghiên cứu âm thanh · ${person}${page==='home'?' · '+fullDate(shift(date,-6)).slice(0,5)+' – '+fullDate(date):''}`;
   let html=`<div class="between title"><div><h1>${page==='home'?'Tổng quan thử nghiệm':navs[page][0]}</h1><p class="sub">${subtitle}</p></div>${actions(controls)}</div>`;
   if(closed)html+=note('Nghiên cứu đã đóng. Chỉ xem dữ liệu đã có.','warn');
@@ -104,7 +103,7 @@ function render(){
     const status=date>today?'Chưa đến ngày đo':!planned||date<day(1)?'Chưa đặt lịch':`Đã nộp ${['Focus','Sleep'].slice(0,planned).filter(k=>daily.some(r=>r.kind===k)).length}/${planned} loại theo lịch`;
     html+=stats(data)+`<div class="grid board">${chart(data)}${calendar(data)}</div>`+table(daily,`Ngày ${fullDate(date)} <small> · ${status}</small>`,true);
   }else if(page==='people'){
-    html+=`<section class="panel"><h2>Danh sách được phân công</h2><div class="stack">${visible().map(k=>btn('who-'+k,`<span>${k} · ${names[k]}</span><small>${k==='P03'?'Chưa có tài khoản · Nộp thay':'Có tài khoản · Xem lịch'}</small>`,'item')).join('')}</div></section>`
+    html+=`<section class="panel"><h2>Danh sách người tham gia</h2><div class="stack">${visible().map(k=>btn('who-'+k,`<span>${k} · ${names[k]}</span><small>${k==='P03'?'Chưa có tài khoản · Nộp thay':'Có tài khoản · Xem lịch'}</small>`,'item')).join('')}</div></section>`
   }else if(page==='list'){
     html+=`<div class="row" style="margin-bottom:16px">${select('kindFilter','Loại phiên',['Tất cả','Focus','Sleep','Chờ duyệt','Cần sửa'],filter)}<input type="date" id="dayFilter" aria-label="Lọc ngày">${btn('clear','Xóa lọc','outline')}</div><div id="list"></div>`
   }else if(page==='compare'){
@@ -114,7 +113,6 @@ function render(){
   }else if(page==='admin'){
     html+=`<section class="panel"><div class="between"><h2>Nghiên cứu âm thanh</h2>${badge(closed?'Đã đóng':'Đang mở',closed?'warn':'ok')}</div>
     <div class="stack"><div class="item">Thu thập dữ liệu ${btn('study',closed?'Mở lại':'Đóng nghiên cứu','outline')}</div>
-    <div class="item">Nhân viên Hà Linh · P01 ${btn('access',access?'Thu hồi phân công':'Phân công lại','outline')}</div>
     <div class="item">Lịch thu tháng 12 · mỗi người ${select('plan','Lịch thu',[[0,'Chưa đặt lịch'],[1,'Focus'],[2,'Focus và Sleep']],planned)}</div>
     <div class="item">Phân tích mô tả · v${profile} ${btn('publish','Công bố bản mới','outline')}</div>
     <div class="item">Tài khoản và người tham gia ${btn('members','Xem phân quyền','outline')}</div>
@@ -157,7 +155,7 @@ const note=(s,c='muted')=>`<div class="notice ${c}">${s}</div>`;
 const actions=(...items)=>`<div class="actions">${items.join('')}</div>`;
 const pair=(k,v)=>`<span>${k}</span><strong>${v}</strong>`;
 function setRole(k){
-  role=k;person=visible()[0];filter='Tất cả';date=today;month=date.slice(0,7);page=k==='A'?'admin':['S','R'].includes(k)?'people':'home';modal.close();render();
+  role=k;person=visible()[0];filter='Tất cả';date=today;month=date.slice(0,7);page=k==='A'?'admin':'home';modal.close();render();
 }
 function label(r){
   if(r.blocked)return badge('Cần sửa','bad');

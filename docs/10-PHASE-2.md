@@ -1,5 +1,7 @@
 # Phase 2 · Thiết kế website theo dõi thử nghiệm hằng ngày
 
+> Tài liệu lưu theo phiên bản cũ. Từ [Phase 7](16-PHASE-7.md), website chỉ có Người tham gia và Quản trị viên. Quản trị viên đảm nhiệm việc nộp thay, duyệt và xuất báo cáo.
+
 **Bản 14/12/2026 · Chờ nhóm duyệt.** Mở [PulseLab](../prototype/index.html) trên trình duyệt. Tên này dùng tạm. Bản mẫu chạy ngay từ thư mục, không cần cài thư viện. Có thể chạy `python -m http.server 8712 --bind 127.0.0.1 --directory prototype` từ gốc dự án và mở [trang cục bộ](http://127.0.0.1:8712/).
 
 Ngày mô phỏng là 14/12/2026, có một nghiên cứu và dữ liệu minh họa. Dùng nút tên tài khoản góc phải để chuyển người dùng mà vẫn giữ phiên đo. **Khôi phục dữ liệu mẫu** hoặc tải lại trang để bắt đầu lại. Chỉ dùng dữ liệu giả. Chọn tệp trên máy chỉ kiểm tra tên và kích thước. Các số liệu, mã băm, tiến trình, đăng nhập và kiểm tra quyền trên màn hình đều được mô phỏng trong bộ nhớ. Bản mẫu không đọc nội dung CSV, không gửi tệp đi và không lưu lâu dài.

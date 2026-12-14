@@ -1,0 +1,21 @@
+{
+  "versions": [
+    "0.7.1",
+    "0.6.0",
+    "0.7.1"
+  ],
+  "samples": "synthetic",
+  "sessions": 2,
+  "freshInstallSeconds": 15.22,
+  "interruptedQcAttemptRecovered": true,
+  "source": true,
+  "backupSeconds": 4.89,
+  "verifiedObjects": 5,
+  "restoreSeconds": 20.65,
+  "restored": true,
+  "rollbackSeconds": 13.77,
+  "rollback": true,
+  "reupgradeSeconds": 10.2,
+  "reupgrade": true,
+  "reportSha256": "c5f7e97a985cee5d3cee7c376b1491ee34fc611f07d8c7043d1437f188a011f0"
+}

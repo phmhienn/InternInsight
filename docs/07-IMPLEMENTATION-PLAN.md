@@ -1,6 +1,6 @@
 # Kế hoạch thực hiện website thử nghiệm Focus và Sleep
 
-Mục tiêu của bản đầu là để người tham gia tự nộp dữ liệu hằng ngày hoặc nhân viên nộp thay, sau đó xem kết quả kiểm tra và thống kê tự động cho từng phiên. Nhân viên được phân quyền có thể duyệt kết quả, so sánh nhiều ngày và xuất báo cáo.
+Mục tiêu của bản đầu là để người tham gia tự nộp dữ liệu hằng ngày hoặc quản trị viên nộp thay, sau đó xem kết quả kiểm tra và thống kê tự động cho từng phiên. Quản trị viên có thể duyệt kết quả, so sánh nhiều ngày và xuất báo cáo.
 
 **Mốc lập kế hoạch ngày 14/12/2026.** Dự kiến 12 tuần cho nhóm 2 người, tính từ tuần bắt đầu thực hiện. Đây là ước tính để phân việc khi chưa có hạn nộp và số giờ làm việc mỗi tuần. Cuối tuần 2, dùng thời gian thực tế của hai tuần đầu để điều chỉnh lịch. Nếu làm cá nhân, thực hiện lần lượt hai phần việc trong từng Phase và giữ nguyên tiêu chí nghiệm thu.
 
@@ -9,7 +9,7 @@ Mục tiêu của bản đầu là để người tham gia tự nộp dữ liệ
 | Cuối tuần 2 | Bản mẫu giao diện đi được từ chọn người đến kết quả, kèm dữ liệu kiểm thử tính tay |
 | Cuối tuần 6 | Tải CSV lớn, ngắt mạng, tiếp tục, lưu bản gốc và kiểm tra được tệp đã nhận |
 | Cuối tuần 8 | **Bản dùng thử cốt lõi** tự kiểm tra, phân tích mô tả và hiển thị cả hai phiên mẫu theo ngày |
-| Cuối tuần 10 | Nhân viên duyệt, chọn kết quả, so sánh nhiều ngày và xuất CSV, XLSX, PDF |
+| Cuối tuần 10 | Quản trị viên duyệt, chọn kết quả, so sánh nhiều ngày và xuất CSV, XLSX, PDF |
 | Cuối tuần 12 | Bản thử nghiệm có thể cài lại, kèm bằng chứng kiểm thử, phục hồi và nghiệm thu người dùng |
 
 Các mã TK trỏ tới [danh mục thiết kế bắt buộc](08-DESIGN-CHECKLIST.md). Các mã KT trỏ tới [kịch bản và kết quả kiểm thử mong đợi](09-TEST-PLAN.md). Chỉ đánh dấu hoàn thành khi có sản phẩm và bằng chứng tương ứng.
@@ -28,7 +28,7 @@ Các mã TK trỏ tới [danh mục thiết kế bắt buộc](08-DESIGN-CHECKLI
 
 ## Phase 1 · Tuần 1 · Chốt dữ liệu và phạm vi
 
-- [ ] A mô tả một ngày thực tế của người tự nộp và một ngày của nhân viên nộp thay. Xác định trường bắt buộc, cách sửa nhầm người, lịch yêu cầu và người được phép duyệt.
+- [ ] A mô tả một ngày thực tế của người tự nộp và một ngày của quản trị viên nộp thay. Xác định trường bắt buộc, cách sửa nhầm người, lịch yêu cầu và người được phép duyệt.
 - [ ] B đối chiếu hai tệp mẫu với kết quả khảo sát đã lưu. Lập từ điển cột, bộ CSV nhỏ có đáp án, dữ liệu lỗi và danh sách thông tin cần hỏi đơn vị cung cấp thiết bị.
 - [ ] Cả nhóm chốt cách gán ngày cho phiên qua đêm, phân biệt ngày đo với ngày tải lên và ngày trên ảnh. Đánh dấu chỉ số nào tính được, chỉ số nào cần thêm bằng chứng.
 
@@ -45,16 +45,20 @@ Các mã TK trỏ tới [danh mục thiết kế bắt buộc](08-DESIGN-CHECKLI
 
 ## Phase 3 · Tuần 3 và 4 · Tài khoản, nghiên cứu và phiên đo
 
+Đã triển khai [bản chạy Docker và kiểm thử](12-PHASE-3.md) cho tài khoản, ghi danh, vòng đời nghiên cứu, lịch, phiên đo và khảo sát. Đã kiểm tra hai đường tạo phiên bằng P01 và quản trị viên. Phần nộp tệp của KT-09 được kiểm thử trong Phase 4.
+
 | Tuần | A thực hiện | B thực hiện |
 | --- | --- | --- |
-| 3 | Đăng nhập, đổi mật khẩu, chọn nghiên cứu và người tham gia theo quyền | Khởi tạo môi trường, migration, dữ liệu thử, phiên đăng nhập, tài khoản và phân công |
+| 3 | Đăng nhập, đổi mật khẩu, chọn nghiên cứu và người tham gia theo quyền | Khởi tạo môi trường, migration, dữ liệu thử, phiên đăng nhập, tài khoản và ghi danh |
 | 4 | Lịch ngày, tạo Focus hoặc Sleep, xác nhận người được đo, giờ và điều kiện âm thanh | Vòng đời nghiên cứu, lịch kỳ vọng, phiên đo, phiên bản thông tin và nhật ký thao tác |
 
 **Phụ thuộc** vào ma trận quyền và hợp đồng đã duyệt ở Phase 2. Khởi tạo sẵn cấu hình mô tả cơ bản cho từng loại phiên để có thể mở nghiên cứu thử.
 
-**Qua Phase khi** KT-05 đến KT-10 đạt. Trình diễn hai đường nộp dữ liệu cho cùng một người, một người chưa có tài khoản và trường hợp nhân viên vừa mất quyền. Đối chiếu trực tiếp qua API và giao diện.
+**Qua Phase khi** KT-05 đến KT-10 đạt. Trình diễn hai đường nộp dữ liệu cho cùng một người, một người chưa có tài khoản và trường hợp tài khoản vừa bị khóa. Đối chiếu trực tiếp qua API và giao diện.
 
 ## Phase 4 · Tuần 5 và 6 · Tải và lưu dữ liệu lớn
+
+Đã triển khai [tải từng phần, xác minh nền và quản lý phiên bản](13-PHASE-4.md). Bản cục bộ dùng volume Docker riêng. Đã thử gián đoạn và tải tiếp bằng tệp Sleep mẫu trên Chrome. Yêu cầu QC chờ Phase 5 xử lý.
 
 | Tuần | A thực hiện | B thực hiện |
 | --- | --- | --- |
@@ -64,6 +68,8 @@ Các mã TK trỏ tới [danh mục thiết kế bắt buộc](08-DESIGN-CHECKLI
 **Phụ thuộc** vào phiên đo và phân quyền ở Phase 3. **Qua Phase khi** KT-11 đến KT-17 đạt. Tệp Sleep mẫu được tải tiếp sau gián đoạn, có đúng nội dung gốc, mỗi lần hoàn tất hợp lệ chỉ tạo một yêu cầu kiểm tra. Phần kiểm tra nội dung CSV được hoàn thiện ở Phase 5.
 
 ## Phase 5 · Tuần 7 và 8 · Check data và Analyze data
+
+Đã triển khai [kiểm tra và phân tích theo phiên](14-PHASE-5.md). Đã đối chiếu [số liệu Focus, Sleep và hiệu năng](evidence/phase-5-benchmark.json). SART2 và phiếu tự chấm hiển thị riêng. Chưa có quy ước chuyển mã thô sang nhãn chuyên môn hoặc công thức chấm điểm Focus và Sleep.
 
 | Tuần | A thực hiện | B thực hiện |
 | --- | --- | --- |
@@ -83,12 +89,16 @@ Các mã TK trỏ tới [danh mục thiết kế bắt buộc](08-DESIGN-CHECKLI
 
 **Qua Phase khi** KT-27 đến KT-33 đạt. Thay CSV hoặc sửa giờ sau duyệt làm kết quả cũ rời báo cáo hiện hành. Có thể truy lại bản cũ và đối chiếu số liệu giữa giao diện và cả ba định dạng xuất.
 
+**Đã triển khai ngày 15/12/2026.** [Hướng dẫn và kiểm thử Phase 6](15-PHASE-6.md) mô tả phạm vi so sánh, quy tắc duyệt, quyền xuất và các giới hạn của dữ liệu nguồn.
+
 ## Phase 7 · Tuần 11 và 12 · Kiểm thử hệ thống và bàn giao
 
 | Tuần | A thực hiện | B thực hiện |
 | --- | --- | --- |
-| 11 | Chạy luồng đủ ba vai trò, kiểm tra điện thoại, bàn phím, thông báo lỗi và sửa lỗi giao diện | Đo tải API, bộ nhớ khi xử lý Sleep, thử ngắt tiến trình, phục hồi kho tệp và cơ sở dữ liệu |
-| 12 | Tổ chức dùng thử với người tham gia và nhân viên, ghi kết quả, hoàn thiện hướng dẫn và kịch bản demo | Cài mới từ tài liệu, kiểm tra cấu hình, sao lưu, khôi phục và quay về phiên bản trước |
+| 11 | Chạy luồng của hai vai trò, kiểm tra điện thoại, bàn phím, thông báo lỗi và sửa lỗi giao diện | Đo tải API, bộ nhớ khi xử lý Sleep, thử ngắt tiến trình, phục hồi kho tệp và cơ sở dữ liệu |
+| 12 | Tổ chức dùng thử với người tham gia và quản trị viên, ghi kết quả, hoàn thiện hướng dẫn và kịch bản demo | Cài mới từ tài liệu, kiểm tra cấu hình, sao lưu, khôi phục và quay về phiên bản trước |
+
+**Cập nhật 15/12/2026.** Đã triển khai [PulseLab 0.7.1](16-PHASE-7.md). Còn thử trên điện thoại thật và [nghiệm thu hai vai trò](phase-7/NGHIEM-THU.md).
 
 **Qua Phase khi** KT-34 đến KT-40 đạt và các lỗi đã sửa được kiểm tra lại theo [điều kiện phát hành](09-TEST-PLAN.md#dieu-kien-phat-hanh). Bàn giao mã nguồn, migration, cấu hình mẫu không chứa bí mật, OpenAPI, hướng dẫn cài đặt và sử dụng, dữ liệu giả lập, biên bản kiểm thử, báo cáo mẫu và danh sách giới hạn còn lại.
 

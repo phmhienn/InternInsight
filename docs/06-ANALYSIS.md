@@ -83,6 +83,6 @@ So sánh SOUND/NO_SOUND trong bản đầu là mô tả, kèm số phiên, độ
 
 Mỗi lần chạy lưu: input file/hash, metadata revision, schema version, label mapping version hoặc null, pipeline version, code revision/container digest, cấu hình đầy đủ, các version thư viện liên quan, seed nếu có yếu tố ngẫu nhiên, thời điểm, số mẫu và exclusions. Cùng input/cấu hình sinh cùng chỉ số trong tolerance đã công bố.
 
-Bộ kiểm thử khi triển khai gồm: mẫu ngắn tính tay được, toàn nhãn unknown, timeline trùng, qua đêm/reset, NaN/Infinity, khoảng thiếu, nhiều phiên trùng giờ, CSV lỗi và worker retry. Đối chiếu trực tiếp với ảnh chỉ sau khi xác nhận cùng phiên/thuật toán/định nghĩa thời lượng; ảnh ứng dụng không tự là chuẩn chuyên môn.
+Bộ kiểm thử dùng mẫu ngắn tính tay được, thời gian trùng, qua đêm, giờ lùi, NaN, Infinity, CSV lỗi và khôi phục tác vụ. Chỉ đối chiếu trực tiếp với ảnh sau khi xác nhận cùng phiên, thuật toán và định nghĩa thời lượng. Ảnh ứng dụng cần được kiểm chứng riêng.
 
-Trước khi gọi kết quả chuyên biệt là “đã kiểm chứng”, cần người phụ trách xác nhận tài liệu thiết bị, tiêu chí và bộ dữ liệu chuẩn. Tài liệu hiện tại đã thiết kế đường xử lý nhưng chưa triển khai bộ phân tích Focus/Sleep.
+Trước khi gọi kết quả chuyên biệt là “đã kiểm chứng”, cần người phụ trách xác nhận tài liệu thiết bị, tiêu chí và bộ dữ liệu chuẩn. Xem [bản triển khai thống kê mô tả, SART2 và kiểm thử Phase 5](14-PHASE-5.md).

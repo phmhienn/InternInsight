@@ -6,7 +6,7 @@ React + Vite cho giao diện; FastAPI cho API và Python worker dùng chung pack
 
 ```mermaid
 flowchart TB
-  U[Người tham gia hoặc nhân viên] --> UI[React website]
+  U[Người tham gia hoặc quản trị viên] --> UI[React website]
   UI -->|HTTPS, metadata và trạng thái| API[FastAPI]
   UI -->|Upload parts bằng URL có hạn| OS[(Object storage private)]
   API --> DB[(PostgreSQL)]
@@ -65,7 +65,7 @@ Chart và API cần trả loại trục, đơn vị hoặc “chưa xác định
 | Kết quả phiên | Chất lượng, số mô tả, đồ thị raw rút gọn, mã/nhãn, chỉ số unavailable và lý do |
 | So sánh ngày | Chọn metric/phương pháp tương thích, ngưỡng bao phủ, từng phiên hoặc phép gộp đã định nghĩa |
 | Review | Dataset/revision/profile, artifacts, ACCEPTED/REJECTED và chọn kết quả chính thức |
-| Quản trị | Tài khoản, phân công, lịch yêu cầu, schema/mapping/profile, audit và quota |
+| Quản trị | Tài khoản, ghi danh, lịch yêu cầu, schema/mapping/profile, audit và quota |
 
 Wireframe kết quả theo ngày:
 
@@ -89,7 +89,7 @@ Các vấn đề: timestamp trùng; chưa có đơn vị và quy ước nhãn
 
 API dùng phiên server lưu hash token, cookie HttpOnly/Secure/SameSite, cùng origin qua reverse proxy; mọi request thay đổi trạng thái kiểm tra CSRF/Origin. Hash mật khẩu bằng thuật toán được framework hỗ trợ và cấu hình an toàn khi triển khai. Khóa user/đổi mật khẩu thu hồi phiên ngay. Mật khẩu tạm đặt must_change_password, chỉ cho xem /me, đổi mật khẩu và logout trước khi đổi thành công.
 
-Kiểm tra scope ở service và truy vấn; file/download/export/run phải truy ra session → enrollment → assignment hoặc linked participant. Export nhiều phiên kiểm tra toàn bộ input, không chỉ người tạo. Phiên quarantine bị ẩn khỏi participant/staff ở mọi endpoint, gồm artifact/reference/export đã sinh; worker hủy hoặc không commit tác vụ liên quan. CSV là dữ liệu, không phải code; giới hạn field size, số cột, row length, thời gian xử lý, RAM và đĩa tạm. Không hỗ trợ ZIP trong bản đầu. Dọn tên tệp khi download và dùng nosniff; ảnh kiểm tra loại thật, không cho SVG/HTML.
+Kiểm tra scope ở service và truy vấn; file/download/export/run phải truy ra session → enrollment → tài khoản liên kết hoặc quyền quản trị. Export nhiều phiên kiểm tra toàn bộ input, không chỉ người tạo. Phiên quarantine bị ẩn khỏi participant ở mọi endpoint, gồm artifact/reference/export đã sinh; worker hủy hoặc không commit tác vụ liên quan. CSV là dữ liệu, không phải code; giới hạn field size, số cột, row length, thời gian xử lý, RAM và đĩa tạm. Không hỗ trợ ZIP trong bản đầu. Dọn tên tệp khi download và dùng nosniff; ảnh kiểm tra loại thật, không cho SVG/HTML.
 
 CSV/XLSX xuất không để nội dung người dùng trở thành công thức. PDF dùng template kiểm soát và font tiếng Việt, không render URL tùy ý. Báo cáo có source hash, runId, profile version và nhãn review; log chỉ có ID kỹ thuật, không dump nội dung raw hoặc tên thật.
 
